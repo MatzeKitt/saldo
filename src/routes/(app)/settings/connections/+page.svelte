@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { app } from '#lib/client/app.svelte.ts';
-	import { money, timeOf } from '#lib/client/format.ts';
+	import { flow, mediumDate, money, timeOf } from '#lib/client/format.ts';
+	import { missing } from '#lib/client/missing.ts';
 	import { openPanel } from '#lib/client/panel.ts';
 	import BookingList from '#lib/components/BookingList.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PageHead from '#lib/components/PageHead.svelte';
+	import TypeIcon from '#lib/components/TypeIcon.svelte';
+	import { isComplete } from '#lib/domain/report.ts';
 	import type { Connection } from '#lib/domain/types.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -64,7 +67,27 @@
 		</section>
 	{/each}
 	{#if arrived.length}
-		<section><div class="head"><h2 class="heading">{m.just_arrived()}</h2><a class="more" href="/bookings">{m.all_bookings()}</a></div><BookingList bookings={arrived} bySource /></section>
+		<section><div class="head"><h2 class="heading">{m.just_arrived()}</h2><a class="more" href="/bookings">{m.all_bookings()}</a></div>
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<div class="scroll wide" role="region" aria-label={m.just_arrived()} tabindex="0">
+				<table class="table">
+					<thead><tr><th scope="col" class="first">{m.col_booking()}</th><th scope="col" class="category">{m.category()}</th><th scope="col">{m.date()}</th><th scope="col" class="status">{m.status()}</th><th scope="col" class="end">{m.amount()}</th></tr></thead>
+					<tbody>
+						{#each arrived as b (b.id)}
+							{const area = $derived(app.areaOf(b))}
+							<tr>
+								<th scope="row"><span class="cell"><TypeIcon area={isComplete(b) ? area : undefined} /><span class="stack"><button type="button" class="strong opens" onclick={() => openPanel({ name: 'booking', id: b.id })}>{b.title}</button><span class="caption muted">{app.sourceName(b.source)}</span></span></span></th>
+								<td>{app.byId.get(b.categoryId ?? '')?.name ?? '–'}</td>
+								<td class="muted nowrap">{mediumDate(b.date)}</td>
+								<td><span class={['tag', isComplete(b) ? 'ok' : 'warn']}>{isComplete(b) ? m.booked() : missing(b)}</span></td>
+								<td class="num end strong nowrap">{b.amount === null ? '–' : flow(b.amount, area)}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+			<div class="narrow"><BookingList bookings={arrived} bySource /></div>
+		</section>
 	{/if}
 </div>
 
@@ -80,6 +103,10 @@
 	}
 	.table tbody tr:last-child > * {
 		border-bottom: 0;
+	}
+	.opens {
+		text-align: left;
+		overflow-wrap: anywhere;
 	}
 	.first {
 		width: 32%;

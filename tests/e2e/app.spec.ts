@@ -291,6 +291,15 @@ test('Paperless brings receipts, and asks for what is missing', async ({ context
 	expect((await outside.post(url, { data: { doc_id: '8' }, headers: { 'x-saldo-token': token } })).status()).toBe(200);
 	expect((await outside.post(url, { data: { doc_id: '8' }, headers: { 'x-saldo-token': 'wrong' } })).status()).toBe(401);
 	await outside.dispose();
+	await page.reload();
+	// The same table as for the connections above it, and a list on the phone
+	if (page.viewportSize()!.width >= 900) {
+		const arrived = page.getByRole('region', { name: 'Zuletzt angekommen' }).getByRole('row');
+		await expect(arrived).toHaveCount(3);
+		await expect(arrived.filter({ hasText: 'Restaurant, Jahresplanung' })).toContainText('Gebucht');
+	}
+	await row(page, 'Restaurant, Jahresplanung').click();
+	await expect(panel(page).getByLabel('Betrag')).toHaveValue(/^85/);
 	await page.goto('/bookings?show=open');
 	await row(page, 'Rechnung Webinar').click();
 	await expect(panel(page).getByRole('link', { name: 'In Paperless öffnen' })).toHaveAttribute('href', 'http://localhost:9201/documents/8/details');
