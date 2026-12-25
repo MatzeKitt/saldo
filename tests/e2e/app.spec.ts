@@ -303,6 +303,9 @@ test('Paperless brings receipts, and asks for what is missing', async ({ context
 	expect(state.assets).toHaveLength(1);
 	expect(state.bookings.map((b: { title: string; amount: number }) => [b.title, b.amount])).toEqual([['Restaurant, Jahresplanung', 8500]]);
 	expect(JSON.stringify(state)).not.toContain('paperless-token');
+	await page.goto('/depreciation');
+	await row(page, 'Rechnung Webinar').click();
+	await expect(panel(page).getByRole('link', { name: 'In Paperless öffnen' })).toHaveAttribute('href', 'http://localhost:9201/documents/8/details');
 });
 
 test('Paperless can tell the category in a custom field', async ({ context, playwright }) => {

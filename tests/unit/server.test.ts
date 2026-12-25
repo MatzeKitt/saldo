@@ -445,6 +445,24 @@ describe('Paperless-ngx', () => {
 		save(db, 'u', 'booking', state().bookings[0].id, data());
 		expect(report(state(), 2026).expense).toBe(5950);
 	});
+	test('a receipt that becomes a purchase keeps its document', async () => {
+		connect();
+		await report7();
+		const receipt = state().bookings[0].id;
+		const purchase = { date: '2026-12-18', title: 'Laptop', cost: 8500, share: 100, years: 3, group: 'office', note: '', disposed: null };
+		save(db, 'other', 'asset', 'a0', { ...purchase, bookingId: receipt });
+		expect(state('other').assets[0]).toMatchObject({ source: '', externalId: null });
+		save(db, 'u', 'asset', 'a1', { ...purchase, bookingId: receipt });
+		// Changing it later doesn't mention the receipt anymore
+		save(db, 'u', 'asset', 'a1', { ...purchase, years: 5 });
+		expect(state().assets[0]).toMatchObject({ years: 5, source: id, externalId: 'document:7' });
+		remove(db, 'u', 'asset', 'a1');
+		save(db, 'u', 'asset', 'a2', { ...purchase, bookingId: receipt });
+		expect(state().assets).toEqual([expect.objectContaining({ id: 'a2', externalId: 'document:7' })]);
+		save(db, 'u', 'booking', 'typed', data());
+		save(db, 'u', 'asset', 'a3', { ...purchase, bookingId: 'typed' });
+		expect(state().assets.find((a) => a.id === 'a3')).toMatchObject({ source: '', externalId: null });
+	});
 	test('another currency is not taken for euros', async () => {
 		connect();
 		documents['documents/7'] = { ...documents['documents/7'], custom_fields: [{ field: 1, value: 'USD85.00' }] };

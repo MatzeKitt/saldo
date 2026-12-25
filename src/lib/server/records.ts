@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, ne, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { INTERVALS } from '../domain/dates.ts';
 import { targetsFor } from '../domain/forms.ts';
@@ -62,6 +62,14 @@ function checkCategory(db: Db, userId: string, categoryId: string | null) {
 	if (categoryId && !own(db, userId, categoryId)) throw new Refused(400, 'category');
 }
 
+/** For a receipt that turns out to be a purchase: the document, so it can still be opened years later. */
+function originOf(db: Db, userId: string, input: unknown): { source: string; externalId: string } | undefined {
+	const { bookingId } = parse(v.object({ bookingId: v.optional(id) }), input);
+	if (!bookingId) return;
+	const before = db.select().from(booking).where(and(eq(booking.userId, userId), eq(booking.id, bookingId))).get();
+	return before?.externalId?.startsWith('document:') ? { source: before.source, externalId: before.externalId } : undefined;
+}
+
 /** Creates or replaces. Also brings back what was deleted, which is how undo works. */
 export function save(db: Db, userId: string, kind: Kind, recordId: string, input: unknown, now = Date.now()) {
 	const key = parse(id, recordId);
@@ -81,7 +89,10 @@ export function save(db: Db, userId: string, kind: Kind, recordId: string, input
 				.run();
 		} else if (kind === 'asset') {
 			const data = parse(schemas.asset, input);
-			t.insert(asset).values({ userId, id: key, ...data, source: '' }).onConflictDoUpdate({ target: [asset.userId, asset.id], set: { ...data, deletedAt: null } }).run();
+			const from = originOf(t, userId, input);
+			// Only one can come from a document. Another one may be left from before it was turned into a purchase again
+			if (from) t.update(asset).set({ source: '', externalId: null }).where(and(eq(asset.userId, userId), eq(asset.source, from.source), eq(asset.externalId, from.externalId), ne(asset.id, key))).run();
+			t.insert(asset).values({ userId, id: key, ...data, source: '', ...from }).onConflictDoUpdate({ target: [asset.userId, asset.id], set: { ...data, deletedAt: null } }).run();
 		} else {
 			const data = parse(schemas.recurring, input);
 			checkCategory(t, userId, data.categoryId);

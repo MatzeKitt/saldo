@@ -87,8 +87,8 @@
 
 	/** The document or the order this came from. */
 	const link = $derived.by(() => {
-		const from = app.connections.find((c) => c.id === original?.source);
-		const [kind, number] = original?.externalId?.split(':') ?? [];
+		const from = app.connections.find((c) => c.id === (original ?? bought)?.source);
+		const [kind, number] = (original ?? bought)?.externalId?.split(':') ?? [];
 		if (from?.type === 'paperless' && kind === 'document') return { url: `${from.url}/documents/${number}/details`, text: m.open_in_paperless() };
 		const order = kind === 'order' ? number : original?.orderId;
 		// Shops that keep orders the old way redirect from here to the right page
@@ -107,7 +107,7 @@
 		const own = canShare && share !== usual ? share : null;
 		const ok = await app.change(async () => {
 			if (type === 'asset') {
-				await app.put('asset', bought?.id ?? newId(), { ...base, cost: cents!, share, years: yearCount, group, disposed: disposed || null });
+				await app.put('asset', bought?.id ?? newId(), { ...base, cost: cents!, share, years: yearCount, group, disposed: disposed || null, bookingId: original?.id });
 				// A receipt that turned out to be a purchase must not count twice
 				if (original) await app.delete('booking', original.id);
 			} else if (canRepeat && repeat !== 'once') {

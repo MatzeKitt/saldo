@@ -19,7 +19,7 @@ export class HttpError extends Error {
 const YEAR = 'saldo.year';
 
 /** What gets sent to the server, without what only the server decides. */
-type Input<K extends Kind> = Omit<Records[K], 'id' | 'source' | 'externalId' | 'createdAt' | 'review' | (K extends 'booking' ? 'area' | 'orderId' : never)>;
+type Input<K extends Kind> = Omit<Records[K], 'id' | 'source' | 'externalId' | 'createdAt' | 'review' | (K extends 'booking' ? 'area' | 'orderId' : never)> & (K extends 'asset' ? { /** The receipt it was before. */ bookingId?: string } : unknown);
 
 const inputOf: { [K in Kind]: (r: Records[K]) => Input<K> } = {
 	category: ({ name, area, target, share, tag }) => ({ name, area, target, share, tag }),
