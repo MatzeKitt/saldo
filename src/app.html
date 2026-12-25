@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<title>Saldo</title>
+		<meta name="theme-color" content="#ffffff" />
+		<meta name="apple-mobile-web-app-title" content="Saldo" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+		<script nonce="%sveltekit.nonce%">
+			// Before the first paint, so the page never flashes in the wrong theme
+			(() => {
+				let theme;
+				try { theme = localStorage.getItem('theme'); } catch {}
+				if (theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+					document.documentElement.classList.add('dark');
+					document.querySelector('meta[name=theme-color]').content = '#000000';
+				}
+			})();
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="off">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

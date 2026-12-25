@@ -1,0 +1,24 @@
+# Everything the image needs is installed and built inside of it, never copied from this machine
+node_modules
+build
+.svelte-kit
+src/lib/paraglide
+project.inlang/cache
+
+# Secrets and data must not end up in an image
+.env
+.env.*
+data
+
+# Not needed to build or run the app
+.git
+.github
+.vscode
+tests
+test-results
+playwright-report
+playwright.config.ts
+compose.yaml
+README.md
+**/*.log
+**/.DS_Store

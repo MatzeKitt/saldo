@@ -1,0 +1,585 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"nav_overview": "Übersicht",
+	"nav_bookings": "Buchungen",
+	"nav_depreciation": "Abschreibungen",
+	"nav_recurring": "Wiederkehrend",
+	"nav_statistics": "Statistik",
+	"nav_tax": "Steuererklärung",
+	"nav_settings": "Einstellungen",
+	"nav_main": "Hauptnavigation",
+	"menu": "Menü",
+	"menu_open": "Menü öffnen",
+	"close": "Schließen",
+	"home": "Saldo, zur Übersicht",
+	"skip": "Zum Inhalt springen",
+	"loading": "Deine Buchungen werden geladen …",
+	"load_failed": "Saldo ist gerade nicht erreichbar.",
+	"try_again": "Noch einmal versuchen",
+	"no_connection": "Keine Verbindung. Es wurde nichts geändert.",
+	"save_failed": "Das hat nicht geklappt. Bitte versuch es gleich noch einmal.",
+	"save": "Speichern",
+	"save_changes": "Änderungen speichern",
+	"saved": "Gespeichert",
+	"saved_in": "Gespeichert im Jahr {year}",
+	"delete": "Löschen",
+	"undo": "Rückgängig",
+	"ok": "OK",
+	"edit": "Bearbeiten",
+	"back": "Zurück",
+	"copy": "Kopieren",
+	"copied": "Kopiert",
+	"total": "Summe",
+	"choose": "Bitte wählen",
+	"income": "Einnahmen",
+	"expenses": "Ausgaben",
+	"private_area": "ESt privat",
+	"profit": "Gewinn",
+	"loss": "Verlust",
+	"line": "Zeile {line}",
+	"euer_line": "EÜR, Zeile {line}",
+	"tax_year": "Steuerjahr",
+	"tax_year_x": "Steuerjahr {year}",
+	"year_switch": "Jahr wechseln, aktuell:",
+	"years_title": "Steuerjahr wählen",
+	"profit_x": "Gewinn {amount}",
+	"today": "heute",
+	"add_booking": "Buchung hinzufügen",
+	"all_sorted": "Alles ist einsortiert.",
+	"open_count": [
+		{
+			"declarations": [
+				"input count",
+				"local n = count: plural"
+			],
+			"selectors": [
+				"n"
+			],
+			"match": {
+				"n=one": "Ein Beleg wartet auf dich, alles andere ist einsortiert.",
+				"n=other": "{count} Belege warten auf dich, alles andere ist einsortiert."
+			}
+		}
+	],
+	"balance": "EÜR-Zwischenbilanz",
+	"balance_done": "EÜR für {year}",
+	"as_of_today": "Stand: heute",
+	"compared": "{what}, {year}: {amount}",
+	"month_by_month": "Monat für Monat",
+	"all_statistics": "Alle Statistiken",
+	"expenses_with_depreciation": "Ausgaben mit Abschreibungen",
+	"strip_label": "Einnahmen und Ausgaben für jeden Monat. Die Werte stehen in der Statistik.",
+	"for_the_return": "Werte für die Steuererklärung",
+	"private_for_return": "Private Ausgaben für die Erklärung",
+	"latest": "Letzte Buchungen",
+	"all_bookings": "Alle Buchungen",
+	"to_review": "Zu prüfen",
+	"coming_up": "Demnächst",
+	"nothing_coming": "Nichts geplant. Wiederkehrende Zahlungen erscheinen hier.",
+	"share_field": "Anteil",
+	"share_of": "{share} % von {amount}",
+	"part_counts": "{share} % zählen: {amount}",
+	"no_bookings": "In diesem Jahr gibt es noch keine Buchungen.",
+	"welcome": "Willkommen bei Saldo",
+	"welcome_text": "Trag deine erste Buchung ein, bring deine Tabellen mit oder lass Belege und Bestellungen von selbst ankommen.",
+	"bookings_text": "Alles aus {year}, das Neueste zuerst.",
+	"kind": "Art der Buchung",
+	"all": "Alle",
+	"to_review_count": "Zu prüfen ({count})",
+	"search": "Buchungen durchsuchen",
+	"col_booking": "Buchung",
+	"date": "Datum",
+	"col_form": "Formular",
+	"amount": "Betrag",
+	"col_counts": "Zählt",
+	"share_deductible": "{share} % abziehbar",
+	"missing_amount": "Betrag fehlt",
+	"missing_category": "Kategorie fehlt",
+	"needs_look": "Bitte prüfen",
+	"no_category": "Ohne Kategorie",
+	"no_match": "Keine passenden Buchungen. Versuch es mit einer anderen Art oder einer kürzeren Suche.",
+	"nothing_to_review": "Es gibt nichts zu prüfen.",
+	"show_older": "Ältere Buchungen anzeigen",
+	"log_summary": [
+		{
+			"declarations": [
+				"input count",
+				"local n = count: plural"
+			],
+			"selectors": [
+				"n"
+			],
+			"match": {
+				"n=one": "{count} Buchung, davon zählen {amount}",
+				"n=other": "{count} Buchungen, davon zählen {amount}"
+			}
+		}
+	],
+	"log_count": [
+		{
+			"declarations": [
+				"input count",
+				"local n = count: plural"
+			],
+			"selectors": [
+				"n"
+			],
+			"match": {
+				"n=one": "{count} Buchung",
+				"n=other": "{count} Buchungen"
+			}
+		}
+	],
+	"review_hint": "Sobald alles ausgefüllt ist, zählen diese Belege mit.",
+	"imported_tag": "Importiert",
+	"new_booking": "Neue Buchung",
+	"edit_booking": "Buchung bearbeiten",
+	"type_expense": "Ausgabe",
+	"type_income": "Einnahme",
+	"type_asset": "Anschaffung",
+	"what_for": "Wofür war das?",
+	"where_from": "Woher kam das Geld?",
+	"what_bought": "Was hast du angeschafft?",
+	"paid_on": "Bezahlt am",
+	"received_on": "Eingegangen am",
+	"bought_on": "Gekauft am",
+	"category": "Kategorie",
+	"goes_to_line": "Landet in der Anlage EÜR, Zeile {line}.",
+	"goes_to_form": "Landet in der {form}.",
+	"occasion": "Anlass",
+	"guests": "Wer war dabei?",
+	"share_counts": "Davon zählen {share} %",
+	"not_deductible": "Nicht abziehbar",
+	"note": "Notiz",
+	"over_years": "Über wie viele Jahre abschreiben?",
+	"years_unit": "Jahre",
+	"preset_computer": "Computer 1",
+	"preset_phone": "Telefon 5",
+	"preset_camera": "Kamera 7",
+	"preset_furniture": "Möbel 13",
+	"asset_group": "Gruppe in der Anlage AVEÜR",
+	"low_value_hint": "Bis 800 € netto kannst du den Betrag auch sofort voll abziehen. Trag dafür 1 Jahr ein, dann landet er in Zeile {line}.",
+	"low_value_now": "Wird als geringwertiges Wirtschaftsgut sofort abgezogen, in Zeile {line}.",
+	"per_year_depreciation": "Abschreibung pro Jahr",
+	"done_by": "Abgeschrieben",
+	"end_of": "Ende {year}",
+	"how_spread": "So verteilt Saldo den Betrag",
+	"what_left": "Restbuchwert",
+	"disposed_on": "Verkauft oder ausgemustert am",
+	"disposed_hint": "Bleibt leer, solange du es hast. Danach zählt der Rest des Werts in diesem Jahr. Was du dafür bekommen hast, buchst du als Einnahme.",
+	"repeats": "Wiederholen",
+	"once": "Einmalig",
+	"monthly": "Monatlich",
+	"quarterly": "Vierteljährlich",
+	"halfyearly": "Halbjährlich",
+	"yearly": "Jährlich",
+	"repeat_hint": "Wähle ein Intervall und Saldo trägt diese Buchung jedes Mal für dich ein.",
+	"repeat_first": "Wird am {date} zum ersten Mal eingetragen.",
+	"repeat_next": [
+		{
+			"declarations": [
+				"input count",
+				"local n = count: plural"
+			],
+			"selectors": [
+				"n"
+			],
+			"match": {
+				"n=one": "Wird jetzt eingetragen und am {date} wieder.",
+				"n=other": "Trägt die {count} Zahlungen seitdem gleich ein und die nächste am {date}."
+			}
+		}
+	],
+	"part_of_recurring": "Gehört zu einer wiederkehrenden Zahlung",
+	"open_in_paperless": "In Paperless öffnen",
+	"error_date": "Wähle ein Datum.",
+	"error_title": "Gib eine kurze Bezeichnung ein.",
+	"error_amount": "Gib einen Betrag ein, beispielsweise {example}.",
+	"error_category": "Wähle eine Kategorie.",
+	"error_years": "Gib 1 bis 50 Jahre ein.",
+	"error_disposed": "Das kann nicht vor dem Kauf liegen.",
+	"error_url": "Gib die vollständige Adresse mit https:// ein.",
+	"error_token": "Gib den API-Token ein.",
+	"booking_deleted": "Buchung gelöscht",
+	"asset_deleted": "Anschaffung gelöscht",
+	"recurring_stopped": "Wiederkehrende Zahlung beendet",
+	"category_deleted": "Kategorie gelöscht",
+	"edit_asset": "Anschaffung bearbeiten",
+	"depreciation_text": "Was über mehrere Jahre zählt. Saldo verteilt jede Anschaffung von selbst, auch auf die kommenden Jahre.",
+	"add_asset": "Anschaffung hinzufügen",
+	"depreciation_year": "Abschreibungen {year}",
+	"planned_until": "Bereits verplant bis {year}",
+	"register": "Anlageverzeichnis",
+	"col_asset": "Anschaffung",
+	"cost": "Kosten",
+	"period": "Zeitraum",
+	"until_year": "bis {year}",
+	"book_value": "Buchwert",
+	"left_on": "Weg seit {date}",
+	"years_count": [
+		{
+			"declarations": [
+				"input count",
+				"local n = count: plural"
+			],
+			"selectors": [
+				"n"
+			],
+			"match": {
+				"n=one": "{count} Jahr",
+				"n=other": "{count} Jahre"
+			}
+		}
+	],
+	"at_once": "Sofort abgezogen",
+	"at_once_text": "Geringwertige Wirtschaftsgüter bis 800 € netto zählen im Jahr des Kaufs komplett, in Zeile {line} der Anlage EÜR.",
+	"no_assets": "In diesem Jahr gibt es nichts abzuschreiben.",
+	"recurring_text": "Diese Zahlungen tragen sich am Stichtag selbst in die Buchungen ein.",
+	"add_recurring": "Zahlung hinzufügen",
+	"next_on": "{interval}, nächstes Mal am {date}",
+	"per_year": "{amount} pro Jahr",
+	"no_recurring": "Noch keine.",
+	"edit_recurring": "Wiederkehrende Zahlung bearbeiten",
+	"next_date": "Nächstes Mal am",
+	"recurring_stop": "Beenden",
+	"recurring_stop_hint": "Bereits eingetragene Buchungen bleiben.",
+	"statistics_text": "Was reinkommt, was rausgeht und was davon übrig bleibt.",
+	"interval": "Zeitraum",
+	"by_month": "Monatlich",
+	"by_year": "Jährlich",
+	"previous_year": "Vorheriges Jahr",
+	"next_year": "Nächstes Jahr",
+	"show_table": "Als Tabelle",
+	"show_charts": "Als Diagramm",
+	"average_month": "{amount} pro Monat",
+	"profit_since": "Gewinn seit Jahresbeginn",
+	"profit_by_year": "Gewinn pro Jahr",
+	"income_minus_expenses": "Einnahmen minus Ausgaben",
+	"from_to": "{from} bis {to}",
+	"income_by_category": "Einnahmen nach Kategorie",
+	"income_by_shop": "Einnahmen nach Shop",
+	"expenses_by_category": "Ausgaben nach Kategorie",
+	"year_x": "Jahr {year}",
+	"year_x_counted": "Jahr {year}, nur was zählt",
+	"income_and_expenses": "Einnahmen und Ausgaben",
+	"tax_return_x": "Steuererklärung {year}",
+	"tax_text": "Jede Zeile so, wie ELSTER sie abfragt, immer auf dem aktuellen Stand.",
+	"form": "Formular",
+	"transferred": "{done} von {all} übertragen",
+	"intro_euer": "Zeilen und Kennzahlen nach dem amtlichen Vordruck für {year}. Kopierst du einen Betrag, hakt Saldo ihn ab.",
+	"intro_assets": "Das Anlageverzeichnis zur Anlage EÜR. Zeilen ohne Betrag fehlen hier, du kannst sie in ELSTER leer lassen.",
+	"intro_private": "Private Ausgaben, die nicht in die EÜR gehören, sortiert nach Anlage.",
+	"other_form_year": "Den Vordruck für {year} kennt Saldo nicht. Die Zeilen stammen aus {from}, richte dich daher nach den Kennzahlen.",
+	"open_left": [
+		{
+			"declarations": [
+				"input count",
+				"local n = count: plural"
+			],
+			"selectors": [
+				"n"
+			],
+			"match": {
+				"n=one": "Ein Beleg zählt noch nicht, weil etwas fehlt.",
+				"n=other": "{count} Belege zählen noch nicht, weil etwas fehlt."
+			}
+		}
+	],
+	"look_now": "Jetzt prüfen",
+	"book_value_x": "Buchwert {amount}",
+	"col_line": "Zeile",
+	"col_key": "Kennzahl",
+	"col_label": "Bezeichnung",
+	"copy_x": "{label} kopieren",
+	"uncheck_x": "{label} ist übertragen, Haken entfernen",
+	"nothing_here": "Für dieses Jahr gibt es hier nichts einzutragen.",
+	"payments": [
+		{
+			"declarations": [
+				"input count",
+				"local n = count: plural"
+			],
+			"selectors": [
+				"n"
+			],
+			"match": {
+				"n=one": "Eine Zahlung",
+				"n=other": "{count} Zahlungen"
+			}
+		}
+	],
+	"section_income": "Betriebseinnahmen",
+	"section_goods": "Waren und Fremdleistungen",
+	"section_depreciation": "Absetzung für Abnutzung (AfA)",
+	"section_rooms": "Raumkosten",
+	"section_other": "Sonstige unbeschränkt abziehbare Betriebsausgaben",
+	"section_limited": "Beschränkt abziehbare Betriebsausgaben",
+	"section_travel": "Kfz-Kosten und andere Fahrtkosten",
+	"section_result": "Ergebnis",
+	"settings_text": "Darstellung und Sprache gelten für dieses Gerät, alles andere überall.",
+	"appearance": "Darstellung",
+	"appearance_text": "System richtet sich nach deinem Gerät, Tag und Nacht.",
+	"system": "System",
+	"light": "Hell",
+	"dark": "Dunkel",
+	"language": "Sprache",
+	"language_text": "Formularzeilen bleiben immer deutsch, so wie in ELSTER.",
+	"categories": "Kategorien",
+	"categories_count": "{count} Kategorien, eigene kannst du jederzeit anlegen.",
+	"categories_manage": "Kategorien verwalten",
+	"categories_text": "Jede Kategorie kennt ihre Zeile im Formular. Damit ist die Zuordnung für ELSTER schon beim Buchen erledigt.",
+	"add_category": "Kategorie hinzufügen",
+	"new_category": "Neue Kategorie",
+	"edit_category": "Kategorie bearbeiten",
+	"euer_income": "EÜR, Einnahmen",
+	"euer_expenses": "EÜR, Ausgaben",
+	"col_goes_to": "Landet in",
+	"in_full": "Voll",
+	"col_bookings_year": "Buchungen {year}",
+	"name": "Name",
+	"belongs_to": "Gehört zu",
+	"area_expense": "EÜR, Ausgabe",
+	"area_income": "EÜR, Einnahme",
+	"goes_to": "Landet in",
+	"part_of_hint": "Zeile {line} ist ein Teil von Zeile {whole}. Saldo trägt den Betrag in beide ein, zählt ihn aber nur einmal.",
+	"lines_hint": "Saldo merkt sich die Kennzahl und nicht die Zeile. Verschieben sich die Zeilen im nächsten Jahr, passt trotzdem alles.",
+	"how_much": "Wie viel davon zählt?",
+	"share_full": "Voll",
+	"share_other": "Anderer Anteil",
+	"share_full_hint": "Jede Buchung zählt mit dem ganzen Betrag.",
+	"share_70_hint": "Wie bei Bewirtung: 70 % zählen, die anderen 30 % weist Saldo als nicht abziehbar aus.",
+	"share_other_hint": "Beispielsweise, wenn du dein Telefon auch privat verwendest.",
+	"share_percent": "Anteil in Prozent",
+	"error_share": "Gib 1 bis 100 Prozent ein.",
+	"paperless_tag": "Tag oder Dokumenttyp in Paperless",
+	"paperless_tag_hint": "Dokumente damit bekommen die Kategorie automatisch, egal aus welchem Paperless.",
+	"save_category": "Kategorie speichern",
+	"category_used": "Diese Kategorie wird noch verwendet.",
+	"area_locked": "Sie wird verwendet, daher bleibt sie auf dieser Seite.",
+	"category_in_use": "Lässt sich erst löschen, wenn nichts sie mehr verwendet.",
+	"connections": "Anbindungen",
+	"connections_text": "Hier kommen Belege und Bestellungen von selbst an. Beides kannst du so oft verbinden, wie du es brauchst.",
+	"connections_short": "Paperless-ngx liefert deine Belege, WooCommerce deine Bestellungen.",
+	"connections_manage": "Anbindungen verwalten",
+	"connected_count": "{count} verbunden",
+	"add_paperless": "Paperless hinzufügen",
+	"add_shop": "Shop hinzufügen",
+	"edit_paperless": "Paperless bearbeiten",
+	"edit_shop": "Shop bearbeiten",
+	"receipts_from": "Belege aus",
+	"orders_from": "Bestellungen aus",
+	"last_time": "Zuletzt",
+	"status": "Status",
+	"receipts_year": "Belege {year}",
+	"income_year": "Einnahmen {year}",
+	"by_tag": "Nach Tag",
+	"by_type": "Nach Dokumenttyp",
+	"connected": "Verbunden",
+	"waiting": "Wartet",
+	"x_to_review": "{count} zu prüfen",
+	"no_paperless": "Noch nicht verbunden.",
+	"no_shops": "Noch kein Shop verbunden.",
+	"just_arrived": "Zuletzt angekommen",
+	"never": "Noch nie",
+	"connections_ok": "Anbindungen laufen",
+	"connection_waiting": "Wartet auf die erste Meldung",
+	"connection_broken": "{name} klappt gerade nicht",
+	"name_hint": "Steht als „{name}“ an jeder Buchung.",
+	"name_hint_empty": "Steht an jeder Buchung.",
+	"address": "Adresse",
+	"api_token": "API-Token",
+	"token_hint": "Leserechte reichen aus. Damit holt Saldo Betrag und Kategorie.",
+	"token_kept": "Gespeichert. Lass das Feld leer, um ihn zu behalten.",
+	"check_connection": "Verbindung prüfen",
+	"checking": "Wird geprüft …",
+	"check_ok": "Klappt. Unten kannst du deine Zusatzfelder wählen.",
+	"amount_field": "Betrag aus Zusatzfeld",
+	"no_field": "Keins",
+	"category_by": "Kategorie nach",
+	"tag": "Tag",
+	"document_type": "Dokumenttyp",
+	"payment_date_from": "Datum der Zahlung aus",
+	"document_date": "Ausstellungsdatum",
+	"field_x": "Zusatzfeld „{name}“",
+	"payment_date_hint": "Für die EÜR zählt der Tag, an dem Geld geflossen ist.",
+	"book_directly": "Direkt buchen",
+	"book_directly_hint": "Fehlt etwas, landet der Beleg immer unter „Zu prüfen“.",
+	"paperless_webhook": "Webhook für dieses Paperless",
+	"paperless_webhook_text": "Leg in Paperless einen Arbeitsablauf für hinzugefügte und geänderte Dokumente mit einem Webhook als Aktion an. Beschränk ihn auf Belege, beispielsweise mit einem Tag.",
+	"webhook_url": "Webhook-URL",
+	"webhook_param": "Webhook-Parameter „doc_id“",
+	"webhook_header": "Webhook-Kopfzeile „X-Saldo-Token“",
+	"only_this": "Adresse und Schlüssel gelten nur für diese Anbindung.",
+	"paperless_waiting": "Wartet auf die erste Meldung. Sobald ein Dokument ankommt, ist Paperless verbunden.",
+	"save_paperless": "Paperless speichern",
+	"count_from": "Bestellungen zählen ab",
+	"processing": "In Bearbeitung",
+	"completed": "Abgeschlossen",
+	"refunds": "Erstattungen abziehen",
+	"refunds_hint": "Mindern die Einnahmen an dem Tag, an dem du erstattest.",
+	"shop_webhook": "Webhook für diesen Shop",
+	"shop_webhook_text": "Speicher den Shop zuerst hier. Leg den Webhook danach in WordPress unter WooCommerce, Einstellungen, Erweitert, Webhooks an, mit dem Thema „Bestellung aktualisiert“.",
+	"delivery_url": "Auslieferungs-URL",
+	"secret": "Geheimer Schlüssel",
+	"shop_waiting": "Wartet auf die erste Meldung. Sobald du den Webhook in WooCommerce speicherst, ist der Shop verbunden.",
+	"save_shop": "Shop speichern",
+	"remove": "Entfernen",
+	"remove_connection": "{name} entfernen? Die Buchungen bleiben, aber es kommt nichts Neues mehr an.",
+	"problem_unreachable": "Paperless hat nicht geantwortet. Prüf die Adresse und ob dein Saldo-Server sie erreichen kann.",
+	"problem_denied": "Paperless hat den Token nicht akzeptiert.",
+	"problem_unexpected": "Die Antwort sah nicht nach Paperless aus. Prüf die Adresse.",
+	"import_title": "Aus Numbers oder CSV importieren",
+	"import_short": "Bring deine bisherigen Tabellen mit, auch mehrere Mappen auf einmal.",
+	"import_start": "Import starten",
+	"import_text": "Bring deine bisherigen Tabellen mit. Es sind nur drei Schritte.",
+	"step_files": "Dateien",
+	"step_review": "Prüfen",
+	"step_done": "Fertig",
+	"choose_files": "Dateien auswählen",
+	"choose_files_hint": "Numbers- oder Excel-Dateien mit allen Mappen oder eine CSV-Datei pro Mappe",
+	"reading": "Wird gelesen …",
+	"file_unreadable": "{file} enthält keine Tabelle, die Saldo lesen kann.",
+	"sheets_found": [
+		{
+			"declarations": [
+				"input count",
+				"local n = count: plural"
+			],
+			"selectors": [
+				"n"
+			],
+			"match": {
+				"n=one": "Eine Mappe gefunden. Lass weg, was du nicht brauchst.",
+				"n=other": "{count} Mappen gefunden. Lass weg, was du nicht brauchst."
+			}
+		}
+	],
+	"col_sheet": "Mappe",
+	"col_rows": "Zeilen",
+	"col_becomes": "Wird zu",
+	"role_skip": "Weglassen",
+	"role_assets": "Anschaffungen",
+	"what_becomes": "Was aus {sheet} wird",
+	"columns": "Spalten",
+	"columns_in": "Spalten in „{sheet}“",
+	"no_column": "Keine",
+	"col_title": "Bezeichnung",
+	"needs_columns": "Wähle die Spalte mit dem Betrag.",
+	"needs_year": "Gib das Jahr für die Zeilen ohne Datum ein.",
+	"needs_category": "Gib einen Namen für die eigene Kategorie ein.",
+	"year_undated": "Jahr für Zeilen ohne Datum",
+	"custom_category": "Eigene Kategorie …",
+	"custom_category_name": "Kategorie für alle Zeilen",
+	"use_share": "Nur den Anteil aus der Tabelle übernehmen",
+	"use_share_hint": "In deiner Tabelle steht {shares}. Schalte das ein, wenn der Betrag der volle Kaufpreis ist. Lass es aus, wenn er schon gekürzt ist.",
+	"placeholder_note": "Kein Datum in der Tabelle, daher der letzte Tag des Jahres.",
+	"note_assets": "Bei Anschaffungen braucht Saldo den Kaufpreis, nicht den Betrag für ein Jahr. Steht eine Anschaffung in mehreren Mappen, wird sie nur einmal angelegt.",
+	"note_undated": [
+		{
+			"declarations": [
+				"input count",
+				"local n = count: plural"
+			],
+			"selectors": [
+				"n"
+			],
+			"match": {
+				"n=one": "Eine Zeile hat kein Datum und bekommt den letzten Tag des Jahres.",
+				"n=other": "{count} Zeilen haben kein Datum und bekommen den letzten Tag des Jahres."
+			}
+		}
+	],
+	"note_categories": [
+		{
+			"declarations": [
+				"input count",
+				"local n = count: plural"
+			],
+			"selectors": [
+				"n"
+			],
+			"match": {
+				"n=one": "Eine Kategorie aus deinen Tabellen gibt es in Saldo noch nicht. Sie wird angelegt. Prüf danach, in welche Zeile sie gehört: {names}",
+				"n=other": "{count} Kategorien aus deinen Tabellen gibt es in Saldo noch nicht. Sie werden angelegt. Prüf danach, in welche Zeilen sie gehören: {names}"
+			}
+		}
+	],
+	"note_unusable": [
+		{
+			"declarations": [
+				"input count",
+				"local n = count: plural"
+			],
+			"selectors": [
+				"n"
+			],
+			"match": {
+				"n=one": "Eine Zeile hat keinen brauchbaren Betrag und wird weggelassen.",
+				"n=other": "{count} Zeilen haben keinen brauchbaren Betrag und werden weggelassen."
+			}
+		}
+	],
+	"note_meals": "Bewirtung wird aus dem vollen Betrag berechnet. Steht in deiner Spalte schon der gekürzte, wähl die mit dem vollen.",
+	"note_again": "Bereits importierte Zeilen werden nicht doppelt angelegt, nur eine fehlende Kategorie wird ergänzt. Deine Dateien bleiben unverändert.",
+	"import_button": [
+		{
+			"declarations": [
+				"input count",
+				"local n = count: plural"
+			],
+			"selectors": [
+				"n"
+			],
+			"match": {
+				"n=one": "Eine Zeile importieren",
+				"n=other": "{count} Zeilen importieren"
+			}
+		}
+	],
+	"importing": "Wird importiert …",
+	"imported_count": [
+		{
+			"declarations": [
+				"input count",
+				"local n = count: plural"
+			],
+			"selectors": [
+				"n"
+			],
+			"match": {
+				"n=one": "Eine neue Buchung",
+				"n=other": "{count} neue Buchungen"
+			}
+		}
+	],
+	"imported_none": "Nichts Neues",
+	"completed_count": [
+		{
+			"declarations": [
+				"input count",
+				"local n = count: plural"
+			],
+			"selectors": [
+				"n"
+			],
+			"match": {
+				"n=one": "Eine vorhandene Buchung ergänzt",
+				"n=other": "{count} vorhandene Buchungen ergänzt"
+			}
+		}
+	],
+	"imported_text": "Alles steht jetzt auch in der Statistik und in der Steuererklärung.",
+	"to_overview": "Zur Übersicht",
+	"signed_in_as": "Angemeldet als {name}",
+	"signed_in": "Angemeldet",
+	"signed_in_text": "Über {provider}.",
+	"sign_out": "Abmelden",
+	"sign_in": "Anmelden",
+	"sign_in_with": "Mit {provider} anmelden",
+	"tagline": "Einnahmen, Ausgaben und Steuererklärung im Blick, das ganze Jahr.",
+	"sign_in_hint": "Saldo hat keine eigenen Passwörter. Du meldest dich mit dem Konto an, das du schon hast.",
+	"sign_in_failed": "Die Anmeldung hat nicht geklappt. Bitte versuch es noch einmal.",
+	"sign_in_unreachable": "{provider} ist gerade nicht erreichbar. Bitte versuch es gleich noch einmal.",
+	"not_found": "Diese Seite gibt es nicht.",
+	"something_wrong": "Da ist etwas schiefgelaufen."
+}

@@ -1,0 +1,24 @@
+# Dependencies
+node_modules
+
+# Built from the source, also inside the container image
+/build
+/.svelte-kit
+/src/lib/paraglide
+/project.inlang/cache
+
+# Test output
+/test-results
+/playwright-report
+
+# Secrets and data
+.env
+.env.*
+!.env.example
+/data
+
+# Leftovers from tools and systems
+*.log
+vite.config.ts.timestamp-*
+.DS_Store
+Thumbs.db
