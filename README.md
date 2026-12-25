@@ -41,7 +41,7 @@ You need Docker, an HTTPS proxy, and an OpenID Connect provider for signing in, 
 
 With every release, GitHub Actions builds an image for x86 and ARM64 and publishes it to the GitHub registry, so you don't have to build it yourself. On your server, replace `build: .` in `compose.yaml` with `image: ghcr.io/matzekitt/saldo:latest`. It then only needs `compose.yaml` and `.env`, and starts with `docker compose up -d`.
 
-To stay on one version, use its number instead of `latest`, such as `0.3.0`, or `0.3` for all of its bug fixes.
+To stay on one version, use its number instead of `latest`, such as `0.3.1`, or `0.3` for all of its bug fixes.
 
 ### Make the webhooks reachable
 
@@ -101,7 +101,7 @@ npm run dev
 Set the version in `package.json`, then push a tag with the same number. That builds the image, checks that it starts, and publishes it:
 
 ```sh
-git tag v0.3.0 && git push origin v0.3.0
+git tag v0.3.1 && git push origin v0.3.1
 ```
 
 ### How it works
