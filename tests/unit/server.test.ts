@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { report } from '../../src/lib/domain/report.ts';
 import type { PaperlessConfig, ShopConfig, State } from '../../src/lib/domain/types.ts';
-import { documentId, paperlessFields, receiveDocument, receiveOrder, removeConnection, saveConnection } from '../../src/lib/server/connections.ts';
+import { documentId, importOrders, paperlessFields, receiveDocument, receiveOrder, removeConnection, saveConnection } from '../../src/lib/server/connections.ts';
 import { openDatabase, type Db } from '../../src/lib/server/db/open.ts';
 import { user } from '../../src/lib/server/db/schema.ts';
 import { importRows, readState, remove, save, seedCategories } from '../../src/lib/server/records.ts';
@@ -240,6 +240,110 @@ describe('WooCommerce', () => {
 	test('nobody can take over the connection of someone else', () => {
 		const id = shop();
 		expect(() => saveConnection(db, 'other', id, { type: 'woocommerce', name: 'X', url: 'https://x.example.com', secret: SECRET, config: { categoryId: categoryId('Verkäufe', 'other'), countFrom: 'completed', refunds: true } })).toThrow(refused('taken'));
+	});
+});
+
+describe('past orders', () => {
+	let server: Server;
+	let address = '';
+	let orders: ReturnType<typeof order>[] = [];
+	let refunds: Record<string, { id: number; date_created_gmt: string }[]> = {};
+	let asked: URL[] = [];
+	let during: (() => void) | undefined;
+	beforeAll(async () => {
+		server = createServer((req, res) => {
+			const url = new URL(req.url!, 'http://localhost');
+			asked.push(url);
+			const json = (body: unknown, status = 200, headers = {}) => res.writeHead(status, { 'content-type': 'application/json', ...headers }).end(JSON.stringify(body));
+			if (req.headers.authorization !== `Basic ${Buffer.from('ck_1:cs_1').toString('base64')}`) return json({}, 401);
+			during?.();
+			const refunded = /^\/wp-json\/wc\/v3\/orders\/(\d+)\/refunds$/.exec(url.pathname)?.[1];
+			if (refunded) return json(refunds[refunded] ?? []);
+			if (url.pathname !== '/wp-json/wc/v3/orders') return json({}, 404);
+			const page = Number(url.searchParams.get('page'));
+			const size = Number(url.searchParams.get('per_page'));
+			json(orders.slice((page - 1) * size, page * size), 200, { 'x-wp-totalpages': Math.ceil(orders.length / size) });
+		}).listen(0);
+		await new Promise((r) => server.once('listening', r));
+		address = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+	});
+	afterAll(() => server.close());
+	beforeEach(() => {
+		orders = [];
+		refunds = {};
+		asked = [];
+		during = undefined;
+	});
+	const connect = (config: Partial<ShopConfig> = {}, url = address) => {
+		const id = 'a'.repeat(16);
+		saveConnection(db, 'u', id, { type: 'woocommerce', name: 'Plugin-Shop', url, secret: SECRET, config: { categoryId: categoryId('Verkäufe'), countFrom: 'processing', refunds: true, ...config } });
+		return id;
+	};
+	const load = (id: string, more = {}, who = 'u') => importOrders(db, who, id, { key: 'ck_1', secret: 'cs_1', from: '2026-01-01', page: 1, ...more });
+	const booked = () => state().bookings.map((b) => [b.title, b.date, b.amount]);
+
+	test('count from the day they were paid, and never twice', async () => {
+		const id = connect();
+		orders = [
+			order({ id: 1, number: '1', date_paid_gmt: '2025-12-31T22:59:00' }),
+			// Already the new year where the person is
+			order({ id: 2, number: '2', date_paid_gmt: '2025-12-31T23:30:00' }),
+			order({ id: 3, number: '3', status: 'completed', date_paid_gmt: '2026-05-01T10:00:00' }),
+			order({ id: 4, number: '4', status: 'cancelled' }),
+			order({ id: 5, number: '5', status: 'pending', date_paid_gmt: null })
+		];
+		send(id, orders[2]);
+		expect(await load(id)).toEqual({ added: 1, checked: 5, pages: 1 });
+		expect(booked()).toEqual([['Bestellung 3', '2026-05-01', 4900], ['Bestellung 2', '2026-01-01', 4900]]);
+		expect(await load(id)).toMatchObject({ added: 0 });
+		send(id, orders[1]);
+		expect(state().bookings).toHaveLength(2);
+		expect(asked[0].searchParams.get('modified_after')).toBe('2025-12-30T00:00:00');
+	});
+	test('refunds count on their real day, also those for orders from before', async () => {
+		const id = connect();
+		orders = [
+			order({ id: 1, number: '1', status: 'refunded', date_paid_gmt: '2025-11-01T10:00:00', date_modified_gmt: '2026-09-09T10:00:00', refunds: [{ id: 11, total: '-49.00' }] }),
+			order({ id: 2, number: '2', date_paid_gmt: '2026-02-01T10:00:00', date_modified_gmt: '2026-09-09T10:00:00', refunds: [{ id: 12, total: '-9.00' }] }),
+			order({ id: 3, number: '3', date_paid_gmt: '2025-02-01T10:00:00', date_modified_gmt: '2026-09-09T10:00:00', refunds: [{ id: 13, total: '-9.00' }] }),
+			order({ id: 4, number: '4', status: 'cancelled', refunds: [{ id: 14, total: '-9.00' }] })
+		];
+		refunds = { 1: [{ id: 11, date_created_gmt: '2026-01-15T10:00:00' }], 2: [{ id: 12, date_created_gmt: '2026-03-01T10:00:00' }], 3: [{ id: 13, date_created_gmt: '2025-03-01T10:00:00' }] };
+		expect(await load(id)).toMatchObject({ added: 3 });
+		expect(booked()).toEqual([['Erstattung 2', '2026-03-01', -900], ['Bestellung 2', '2026-02-01', 4900], ['Erstattung 1', '2026-01-15', -4900]]);
+		expect(report(state(), 2026).income).toBe(-900);
+	});
+	test('refunds can be ignored here too', async () => {
+		const id = connect({ refunds: false });
+		orders = [order({ refunds: [{ id: 20, total: '-9.00' }] })];
+		expect(await load(id)).toMatchObject({ added: 1 });
+		expect(asked).toHaveLength(1);
+	});
+	test('come page by page', async () => {
+		const id = connect();
+		orders = Array.from({ length: 51 }, (_, i) => order({ id: i + 1 }));
+		expect(await load(id)).toEqual({ added: 50, checked: 50, pages: 2 });
+		expect(await load(id, { page: 2 })).toEqual({ added: 1, checked: 1, pages: 2 });
+	});
+	test('problems say what they are, and the webhook is not to blame', async () => {
+		const id = connect();
+		await expect(load(id, { secret: 'wrong' })).rejects.toEqual(refused('denied'));
+		await expect(load(id, { from: '2026-02-30' })).rejects.toEqual(refused('invalid'));
+		await expect(load(id, {}, 'other')).rejects.toEqual(refused('missing'));
+		expect(state().connections[0]).toMatchObject({ problem: null, lastAt: null });
+		connect({}, `${address}/blog`);
+		await expect(load(id)).rejects.toEqual(refused('unexpected'));
+		connect({}, 'http://127.0.0.1:1');
+		await expect(load(id)).rejects.toEqual(refused('unreachable'));
+		connect({}, 'http://shop.example.com');
+		await expect(load(id)).rejects.toEqual(refused('https'));
+	});
+	test('a shop that is removed in the meantime gets nothing', async () => {
+		const id = connect();
+		orders = [order()];
+		during = () => removeConnection(db, 'u', id);
+		await expect(load(id)).rejects.toEqual(refused('missing'));
+		expect(state().bookings).toHaveLength(0);
 	});
 });
 

@@ -14,6 +14,7 @@ declare global {
 				| { name: 'category'; id?: string }
 				| { name: 'paperless'; id?: string }
 				| { name: 'woocommerce'; id?: string }
+				| { name: 'orders'; id: string }
 				| { name: 'years' }
 				| { name: 'menu' };
 		}

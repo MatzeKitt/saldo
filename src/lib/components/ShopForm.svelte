@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { app } from '#lib/client/app.svelte.ts';
 	import { focusInvalid } from '#lib/client/form.ts';
+	import { openPanel } from '#lib/client/panel.ts';
 	import { newConnectionId, newSecret } from '#lib/domain/ids.ts';
 	import type { ShopConnection } from '#lib/domain/types.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -28,6 +29,8 @@
 		url: /^https?:\/\/\S+$/i.test(url.trim()) && URL.canParse(url.trim()) ? '' : m.error_url(),
 		category: categoryId ? '' : m.error_category()
 	});
+	/** The import goes by what is stored, so changes have to be saved first. */
+	const changed = $derived(!!original && (name.trim() !== original.name || url.trim().replace(/\/+$/, '') !== original.url || categoryId !== original.config.categoryId || countFrom !== original.config.countFrom || refunds !== original.config.refunds));
 	const error = (key: keyof typeof errors) => (submitted ? errors[key] : '');
 
 	async function save(event: SubmitEvent) {
@@ -83,6 +86,12 @@
 		<p class="caption muted">{m.only_this()}</p>
 	</div>
 	{#if original && !original.lastAt}<p class="notice">{m.shop_waiting()}</p>{/if}
+	{#if original}
+		<div class="webhook">
+			<div><h3 class="subheading">{m.orders_import()}</h3><p id="orders-hint" class="caption muted">{changed ? m.orders_save_first() : m.orders_import_hint()}</p></div>
+			<button type="button" class="button" aria-disabled={changed} aria-describedby="orders-hint" onclick={() => !changed && openPanel({ name: 'orders', id })}><Icon name="import" size={18} />{m.orders_import_open()}</button>
+		</div>
+	{/if}
 	<footer>
 		{#if original}<button type="button" class="button danger" onclick={remove}><Icon name="trash" />{m.remove()}</button>{/if}
 		<button type="submit" class="button primary" aria-disabled={saving}>{m.save_shop()}</button>

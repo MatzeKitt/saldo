@@ -9,6 +9,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Logo from '#lib/components/Logo.svelte';
 	import Nav from '#lib/components/Nav.svelte';
+	import OrderImport from '#lib/components/OrderImport.svelte';
 	import Panel from '#lib/components/Panel.svelte';
 	import PaperlessForm from '#lib/components/PaperlessForm.svelte';
 	import RecurringForm from '#lib/components/RecurringForm.svelte';
@@ -72,6 +73,8 @@
 	<Panel title={connection ? m.edit_paperless() : m.add_paperless()} onclose={closePanel}>{#key id}<PaperlessForm connection={connection?.type === 'paperless' ? connection : undefined} onclose={closePanel} />{/key}</Panel>
 {:else if panel?.name === 'woocommerce' && (connection?.type === 'woocommerce' || !id)}
 	<Panel title={connection ? m.edit_shop() : m.add_shop()} onclose={closePanel}>{#key id}<ShopForm connection={connection?.type === 'woocommerce' ? connection : undefined} onclose={closePanel} />{/key}</Panel>
+{:else if panel?.name === 'orders' && connection?.type === 'woocommerce'}
+	<Panel title={m.orders_import()} onclose={closePanel}>{#key id}<OrderImport {connection} onclose={closePanel} />{/key}</Panel>
 {:else if panel?.name === 'years'}
 	<Panel title={m.years_title()} variant="sheet" onclose={closePanel}><YearList onclose={closePanel} /></Panel>
 {:else if panel?.name === 'menu'}

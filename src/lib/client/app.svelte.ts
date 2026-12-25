@@ -118,7 +118,7 @@ class App {
 	async request(path: string, options: RequestInit = {}): Promise<unknown> {
 		let response: Response;
 		try {
-			response = await fetch(path, { ...options, headers: { 'content-type': 'application/json', ...options.headers }, signal: AbortSignal.timeout(30_000) });
+			response = await fetch(path, { signal: AbortSignal.timeout(30_000), ...options, headers: { 'content-type': 'application/json', ...options.headers } });
 		} catch {
 			throw new HttpError(0);
 		}

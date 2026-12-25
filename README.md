@@ -60,7 +60,9 @@ A document gets the category whose tag or document type matches. If the amount o
 
 Settings, then Connections, then Add shop. Save it first, then create a webhook in WordPress under WooCommerce, Settings, Advanced, Webhooks: topic "Order updated," with the delivery URL and the secret from Saldo.
 
-Orders count on the day they were paid, and refunds on the day they were made. Orders in a currency other than the euro wait under "To review" for the amount. Orders from before the connection are not sent by WooCommerce, so import them as a table.
+Orders count on the day they were paid, and refunds on the day they were made. Orders in a currency other than the euro wait under "To review" for the amount. WooCommerce doesn't send orders from before the connection by itself.
+
+To get them, open the shop in Saldo and choose "Import past orders." You need a start date and a key with the permission "Read," which you create in WordPress under WooCommerce, Settings, Advanced, REST API. Saldo gets everything that was paid or refunded since that day and doesn't store the key, so you can delete it afterward. Nothing from this shop is added twice, no matter whether it came by webhook or import. Orders you imported as a table before are not recognized, though, so delete those first or choose a later day. The Saldo server must be able to reach the shop over HTTPS.
 
 Sales that are not taxable in Germany, as can happen with customers abroad, also belong in line 13 of Anlage EÜR. Saldo can't tell which ones these are. Add an income category that goes to line 13 and choose it for these orders. The amount then appears in lines 12 and 13 but counts only once, and later refunds follow the order.
 

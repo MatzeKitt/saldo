@@ -6,7 +6,7 @@ import type { ConnectionProblem, PaperlessConfig, ShopConfig } from '../domain/t
 import type { Db } from './db/open.ts';
 import { booking, category, connection, user } from './db/schema.ts';
 import { isDate, parse, Refused } from './records.ts';
-import { wallClock } from '../domain/dates.ts';
+import { addDays, wallClock } from '../domain/dates.ts';
 
 export type ConnectionRow = typeof connection.$inferSelect;
 
@@ -65,6 +65,28 @@ const active = (db: Db, type: ConnectionRow['type'], id: string) =>
 const person = (db: Db, id: string) => db.select().from(user).where(eq(user.id, id)).get()!;
 const localDate = (db: Db, userId: string, at: Date) => wallClock(at, person(db, userId).timeZone).date;
 
+/* Asking the other side */
+
+class RemoteError extends Error {
+	constructor(readonly problem: ConnectionProblem) {
+		super(problem);
+	}
+}
+
+async function get<const S extends v.GenericSchema>(address: string, authorization: string, shape: S, timeout = 15_000): Promise<{ data: v.InferOutput<S>; headers: Headers }> {
+	let response: Response;
+	try {
+		response = await fetch(address, { headers: { authorization, accept: 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(timeout) });
+	} catch {
+		throw new RemoteError('unreachable');
+	}
+	if (response.status === 401 || response.status === 403) throw new RemoteError('denied');
+	if (!response.ok) throw new RemoteError(response.status >= 500 ? 'unreachable' : 'unexpected');
+	const result = v.safeParse(shape, await response.json().catch(() => null));
+	if (!result.success) throw new RemoteError('unexpected');
+	return { data: result.output, headers: response.headers };
+}
+
 /* WooCommerce */
 
 const orderSchema = v.object({
@@ -100,9 +122,18 @@ export function receiveOrder(db: Db, id: string, body: string, signature: string
 	note(db, id, null, now);
 	// Deleted orders only have an ID, and other topics look different
 	if (!result.success) return 200;
-	const order = result.output;
+	bookOrder(db, c, result.output, now);
+	return 200;
+}
+
+/**
+ * Books an order and its refunds, each only once, and says how many bookings that added. For past orders, only what was
+ * paid or refunded since a day counts, and the days of the refunds are known.
+ */
+function bookOrder(db: Db, c: ConnectionRow, order: v.InferOutput<typeof orderSchema>, now: number, past?: { from: string; refundedAt: Map<number, Date> }): number {
 	const config = c.config as ShopConfig;
-	const paid = utc(order.date_paid_gmt);
+	const paidAt = utc(order.date_paid_gmt);
+	const paid = paidAt && localDate(db, c.userId, paidAt);
 	const reached = config.countFrom === 'completed' ? ['completed'] : ['processing', 'completed'];
 	const names = { de: { order: 'Bestellung', refund: 'Erstattung' }, en: { order: 'Order', refund: 'Refund' } }[person(db, c.userId).locale];
 	const amountOf = (text: string) => {
@@ -110,50 +141,80 @@ export function receiveOrder(db: Db, id: string, body: string, signature: string
 		// Another currency needs the exchange rate of that day, which only a person can look up
 		return order.currency === 'EUR' && Number.isFinite(n) ? Math.round(n * 100) : null;
 	};
-	const known = () => db.select().from(booking).where(and(eq(booking.userId, c.userId), eq(booking.source, id), eq(booking.externalId, `order:${order.id}`))).get();
-	const insert = (externalId: string, date: string, amount: number | null, remark = '', categoryId = config.categoryId) =>
-		db.insert(booking)
-			.values({ userId: c.userId, id: `${id}:${externalId}`, date, title: `${externalId.startsWith('refund:') ? names.refund : names.order} ${order.number ?? order.id}`, amount, categoryId, note: remark, occasion: '', guests: '', source: id, externalId, createdAt: now })
-			.onConflictDoNothing()
-			.run();
-	db.transaction(() => {
-		const foreign = order.currency === 'EUR' ? '' : `${order.total} ${order.currency}`;
-		if (paid && reached.includes(order.status)) insert(`order:${order.id}`, localDate(db, c.userId, paid), amountOf(order.total), foreign);
-		if (!config.refunds) return;
-		// An order that never counted has nothing to take back. One that was paid and refunded before it got here does
-		if (!known() && order.refunds.length && paid && [...reached, 'refunded'].includes(order.status)) insert(`order:${order.id}`, localDate(db, c.userId, paid), amountOf(order.total), foreign);
-		const original = known();
-		if (!original) return;
-		// The order may have been moved to another category, and the refund has to lower the same line
+	const insert = (externalId: string, date: string, amount: number | null, total: string, categoryId = config.categoryId) =>
+		past && date < past.from
+			? 0
+			: db.insert(booking)
+					.values({ userId: c.userId, id: `${c.id}:${externalId}`, date, title: `${externalId.startsWith('refund:') ? names.refund : names.order} ${order.number ?? order.id}`, amount, categoryId, note: order.currency === 'EUR' ? '' : `${total} ${order.currency}`, occasion: '', guests: '', source: c.id, externalId, createdAt: now })
+					.onConflictDoNothing()
+					.run().changes;
+	return db.transaction(() => {
+		let added = 0;
+		// One that was paid and refunded before it got here counts too, so that the refund has something to take back
+		const counts = !!paid && (reached.includes(order.status) || (config.refunds && order.refunds.length > 0 && order.status === 'refunded'));
+		if (counts) added += insert(`order:${order.id}`, paid, amountOf(order.total), order.total);
+		if (!config.refunds) return added;
+		const original = db.select().from(booking).where(and(eq(booking.userId, c.userId), eq(booking.source, c.id), eq(booking.externalId, `order:${order.id}`))).get();
+		// An order that never counted has nothing to take back. One from before the chosen day counted somewhere else
+		if (!original && !(past && counts)) return added;
 		for (const refund of order.refunds) {
 			const amount = amountOf(refund.total);
-			insert(`refund:${refund.id}`, localDate(db, c.userId, utc(order.date_modified_gmt) ?? new Date(now)), amount === null ? null : -Math.abs(amount), order.currency === 'EUR' ? '' : `${refund.total} ${order.currency}`, original.categoryId ?? undefined);
+			const date = localDate(db, c.userId, past?.refundedAt.get(refund.id) ?? utc(order.date_modified_gmt) ?? new Date(now));
+			// The order may have been moved to another category, and the refund has to lower the same line
+			added += insert(`refund:${refund.id}`, date, amount === null ? null : -Math.abs(amount), refund.total, original?.categoryId ?? undefined);
 		}
+		return added;
 	});
-	return 200;
+}
+
+/** Small enough to be answered before a proxy gives up, also by a slow shop. */
+const ORDERS_PER_PAGE = 50;
+const importSchema = v.object({
+	key: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(200)),
+	secret: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(200)),
+	from: v.pipe(v.string(), v.check(isDate)),
+	page: v.pipe(v.number(), v.integer(), v.minValue(1))
+});
+const refundSchema = v.object({ id: v.number(), date_created_gmt: v.string() });
+
+/** Gets one page of past orders. The key is only used for this and never stored. */
+export async function importOrders(db: Db, userId: string, id: string, input: unknown, now = Date.now()): Promise<{ added: number; checked: number; pages: number }> {
+	const { key, secret, from, page } = parse(importSchema, input);
+	const shop = () => {
+		const c = find(db, userId, id);
+		if (c?.type !== 'woocommerce') throw new Refused(404, 'missing');
+		return c;
+	};
+	const { url: address, config } = shop();
+	const { protocol, hostname } = new URL(address);
+	// WooCommerce ignores keys without HTTPS, and everybody on the way could read them
+	if (protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(hostname)) throw new Refused(400, 'https');
+	const authorization = `Basic ${Buffer.from(`${key}:${secret}`).toString('base64')}`;
+	const read = <const S extends v.GenericSchema>(path: string, query: Record<string, string>, shape: S) =>
+		get(`${address}/wp-json/wc/v3/${path}?${new URLSearchParams(query)}`, authorization, shape, 25_000);
+	try {
+		// Paying and refunding both change an order, so this also finds refunds for older ones. The two days make up for the
+		// time zone of the shop. In a fixed order, a change in the meantime can't move an order to a page that was already read
+		const { data: orders, headers } = await read('orders', { modified_after: `${addDays(from, -2)}T00:00:00`, orderby: 'id', order: 'asc', per_page: String(ORDERS_PER_PAGE), page: String(page), dp: '2', _fields: 'id,number,status,currency,total,date_paid_gmt,date_modified_gmt,refunds' }, v.array(orderSchema));
+		const refundedAt = new Map<number, Date>();
+		const refunded = (config as ShopConfig).refunds ? orders.filter((o) => o.refunds.length) : [];
+		for (let i = 0; i < refunded.length; i += 5) {
+			const lists = await Promise.all(refunded.slice(i, i + 5).map((o) => read(`orders/${o.id}/refunds`, { per_page: '100', _fields: 'id,date_created_gmt' }, v.array(refundSchema))));
+			for (const refund of lists.flatMap((l) => l.data)) refundedAt.set(refund.id, utc(refund.date_created_gmt)!);
+		}
+		// It may have been changed or removed while the shop was answering
+		const current = shop();
+		const added = orders.reduce((sum, order) => sum + bookOrder(db, current, order, now, { from, refundedAt }), 0);
+		return { added, checked: orders.length, pages: Number(headers.get('x-wp-totalpages')) || (orders.length === ORDERS_PER_PAGE ? page + 1 : page) };
+	} catch (error) {
+		if (error instanceof RemoteError) throw new Refused(502, error.problem);
+		throw error;
+	}
 }
 
 /* Paperless-ngx */
 
-class PaperlessError extends Error {
-	constructor(readonly problem: ConnectionProblem) {
-		super(problem);
-	}
-}
-
-async function get<const S extends v.GenericSchema>(address: string, token: string, path: string, shape: S): Promise<v.InferOutput<S>> {
-	let response: Response;
-	try {
-		response = await fetch(`${address}/api/${path}`, { headers: { authorization: `Token ${token}`, accept: 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(15_000) });
-	} catch {
-		throw new PaperlessError('unreachable');
-	}
-	if (response.status === 401 || response.status === 403) throw new PaperlessError('denied');
-	if (!response.ok) throw new PaperlessError(response.status >= 500 ? 'unreachable' : 'unexpected');
-	const result = v.safeParse(shape, await response.json().catch(() => null));
-	if (!result.success) throw new PaperlessError('unexpected');
-	return result.output;
-}
+const read = async <const S extends v.GenericSchema>(address: string, token: string, path: string, shape: S) => (await get(`${address}/api/${path}`, `Token ${token}`, shape)).data;
 
 const fieldsSchema = v.object({ results: v.array(v.object({ id: v.number(), name: v.string(), data_type: v.string() })) });
 const named = v.object({ name: v.string() });
@@ -166,7 +227,7 @@ const documentSchema = v.object({
 	custom_fields: v.optional(v.array(v.object({ field: v.number(), value: v.unknown() })), [])
 });
 
-const allFields = (address: string, token: string) => get(address, token, 'custom_fields/?page_size=1000', fieldsSchema);
+const allFields = (address: string, token: string) => read(address, token, 'custom_fields/?page_size=1000', fieldsSchema);
 
 /** The custom fields somebody can choose from, which also shows that address and token are right. */
 export async function paperlessFields(db: Db, userId: string, input: unknown) {
@@ -181,7 +242,7 @@ export async function paperlessFields(db: Db, userId: string, input: unknown) {
 			date: results.filter((f) => f.data_type === 'date').map((f) => f.name)
 		};
 	} catch (error) {
-		if (error instanceof PaperlessError) throw new Refused(502, error.problem);
+		if (error instanceof RemoteError) throw new Refused(502, error.problem);
 		throw error;
 	}
 }
@@ -214,7 +275,7 @@ export async function receiveDocument(db: Db, id: string, body: string, token: s
 		note(db, id, null, now);
 		return 200;
 	} catch (error) {
-		if (!(error instanceof PaperlessError)) throw error;
+		if (!(error instanceof RemoteError)) throw error;
 		note(db, id, error.problem, now);
 		// Paperless tries again later
 		return 502;
@@ -225,7 +286,7 @@ export async function receiveDocument(db: Db, id: string, body: string, token: s
 
 async function readDocument(db: Db, c: ConnectionRow, documentNumber: number, now: number) {
 	const config = c.config as PaperlessConfig;
-	const doc = await get(c.url, c.token, `documents/${documentNumber}/`, documentSchema);
+	const doc = await read(c.url, c.token, `documents/${documentNumber}/`, documentSchema);
 	const fields = config.amountField || config.dateField ? (await allFields(c.url, c.token)).results : [];
 	const value = (name: string) => {
 		const field = name && fields.find((f) => f.name === name);
@@ -233,8 +294,8 @@ async function readDocument(db: Db, c: ConnectionRow, documentNumber: number, no
 	};
 	const names =
 		config.categoryBy === 'type'
-			? doc.document_type === null ? [] : [(await get(c.url, c.token, `document_types/${doc.document_type}/`, named)).name]
-			: await Promise.all(doc.tags.map(async (t) => (await get(c.url, c.token, `tags/${t}/`, named)).name));
+			? doc.document_type === null ? [] : [(await read(c.url, c.token, `document_types/${doc.document_type}/`, named)).name]
+			: await Promise.all(doc.tags.map(async (t) => (await read(c.url, c.token, `tags/${t}/`, named)).name));
 	const lower = new Set(names.map((n) => n.trim().toLocaleLowerCase('de')));
 	const match = db.select().from(category).where(eq(category.userId, c.userId)).all().find((x) => x.tag && lower.has(x.tag.toLocaleLowerCase('de')));
 

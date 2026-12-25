@@ -215,6 +215,48 @@ test('two shops report orders, signed and only once', async ({ context, playwrig
 	await outside.dispose();
 });
 
+test('past orders are imported once', async ({ context }) => {
+	const page = await signIn(context);
+	await page.goto('/settings/connections');
+	await page.getByRole('button', { name: 'Shop hinzufügen' }).click();
+	await expect(panel(page).getByRole('button', { name: 'Startdatum wählen' })).toBeHidden();
+	await panel(page).getByLabel('Name').fill('Plugin-Shop');
+	await panel(page).getByLabel('Adresse', { exact: true }).fill('http://localhost:9202');
+	await save(page, 'Shop speichern');
+	const open = async () => {
+		await page.getByRole('button', { name: 'Plugin-Shop' }).filter({ visible: true }).first().click();
+		await panel(page).getByRole('button', { name: 'Startdatum wählen' }).click();
+		await expect(panel(page).getByRole('heading', { name: 'Frühere Bestellungen importieren' })).toBeVisible();
+	};
+	const run = () => panel(page).getByRole('button', { name: 'Bestellungen importieren', exact: true }).click();
+	await open();
+	await expect(panel(page).getByLabel('Bezahlt oder erstattet seit')).toHaveValue(`${year}-01-01`);
+	await run();
+	await expect(panel(page).getByText('Gib den Verbraucherschlüssel ein.')).toBeVisible();
+	expect((await panel(page).getByLabel('Verbraucherschlüssel').boundingBox())!.width).toBe((await panel(page).getByLabel('Bezahlt oder erstattet seit').boundingBox())!.width);
+	const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+	expect(violations.map((v) => v.id)).toEqual([]);
+	await panel(page).getByLabel('Verbraucherschlüssel').fill('ck_test');
+	await panel(page).getByLabel('Verbraucher-Geheimnis').fill('wrong');
+	await run();
+	await expect(panel(page).getByText('WooCommerce hat den Schlüssel nicht akzeptiert.')).toBeVisible();
+	// Without the first order, but with the refund for it
+	await panel(page).getByLabel('Bezahlt oder erstattet seit').fill(`${year}-01-02`);
+	await panel(page).getByLabel('Verbraucher-Geheimnis').fill('cs_test');
+	await run();
+	await expect(panel(page).getByText('60 neue Buchungen')).toBeVisible();
+	await panel(page).getByRole('button', { name: 'Schließen' }).last().click();
+	await closed(page);
+	await open();
+	await panel(page).getByLabel('Verbraucherschlüssel').fill('ck_test');
+	await panel(page).getByLabel('Verbraucher-Geheimnis').fill('cs_test');
+	await run();
+	await expect(panel(page).getByText('Eine neue Buchung')).toBeVisible();
+	const state = await (await page.request.get('/api/state')).json();
+	expect(state.bookings.reduce((sum: number, b: { amount: number }) => sum + b.amount, 0)).toBe(59_600);
+	expect(JSON.stringify(state)).not.toContain('cs_test');
+});
+
 test('Paperless brings receipts, and asks for what is missing', async ({ context, playwright }) => {
 	const page = await signIn(context);
 	await page.goto('/settings/connections');

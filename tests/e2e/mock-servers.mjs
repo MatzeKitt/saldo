@@ -1,4 +1,4 @@
-// Stand-ins for the sign-in provider (9200) and Paperless-ngx (9201), just real enough for the tests and the demo
+// Stand-ins for the sign-in provider (9200), Paperless-ngx (9201), and WooCommerce (9202), just real enough for the tests and the demo
 import { createServer } from 'node:http';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 
@@ -74,3 +74,21 @@ createServer((req, res) => {
 	const id = /^documents\/(\d+)$/.exec(path)?.[1];
 	return documents[id] ? json(res, { id: Number(id), document_type: null, ...documents[id] }) : json(res, {}, 404);
 }).listen(PORT + 1, '127.0.0.1');
+
+// 60 orders, one a day since January 1 of this year, so they come on two pages
+const year = new Date().getFullYear();
+const orders = Array.from({ length: 60 }, (_, i) => {
+	const paid = new Date(Date.UTC(year, 0, 1 + i, 10)).toISOString().slice(0, 19);
+	return { id: i + 1, number: String(i + 1), status: 'completed', currency: 'EUR', total: '10.00', date_paid_gmt: paid, date_modified_gmt: paid, refunds: i ? [] : [{ id: 100, reason: '', total: '-4.00' }] };
+});
+createServer((req, res) => {
+	if (req.headers.authorization !== `Basic ${Buffer.from('ck_test:cs_test').toString('base64')}`) return json(res, { code: 'woocommerce_rest_cannot_view' }, 401);
+	const url = new URL(req.url, `http://localhost:${PORT + 2}`);
+	const path = url.pathname.replace('/wp-json/wc/v3/', '');
+	if (path === 'orders/1/refunds') return json(res, [{ id: 100, date_created_gmt: `${year}-01-05T10:00:00` }]);
+	if (path !== 'orders') return json(res, {}, 404);
+	const size = Number(url.searchParams.get('per_page'));
+	const start = (Number(url.searchParams.get('page')) - 1) * size;
+	res.setHeader('x-wp-totalpages', Math.ceil(orders.length / size));
+	json(res, orders.slice(start, start + size));
+}).listen(PORT + 2, '127.0.0.1');
