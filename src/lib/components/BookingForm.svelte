@@ -15,31 +15,36 @@
 	import Segmented from './Segmented.svelte';
 
 	type Type = Area | 'asset';
-	let { booking, asset, initialType = 'expense', repeated = false, onclose }: { booking?: Booking; asset?: Asset; initialType?: Type; repeated?: boolean; onclose: () => void } = $props();
+	let { booking, asset, initialType = 'expense', repeated = false, copy = false, onclose }: { booking?: Booking; asset?: Asset; initialType?: Type; repeated?: boolean; /** Starts a new one with the values of the given one. */ copy?: boolean; onclose: () => void } = $props();
 
 	// The form works on a copy: something arriving in the background must not change what is being typed
 	// svelte-ignore state_referenced_locally
-	const original = booking ? $state.snapshot(booking) : undefined;
+	const filled = booking ? $state.snapshot(booking) : undefined;
 	// svelte-ignore state_referenced_locally
-	const bought = asset ? $state.snapshot(asset) : undefined;
+	const filledAsset = asset ? $state.snapshot(asset) : undefined;
+	// What gets changed. A copy changes nothing, and doesn't belong to the document, order, or recurring payment either
+	// svelte-ignore state_referenced_locally
+	const original = copy ? undefined : filled;
+	// svelte-ignore state_referenced_locally
+	const bought = copy ? undefined : filledAsset;
 
 	// svelte-ignore state_referenced_locally
-	let type = $state<Type>(bought ? 'asset' : original ? app.areaOf(original) : initialType);
-	let title = $state(original?.title ?? bought?.title ?? '');
+	let type = $state<Type>(filledAsset ? 'asset' : filled ? app.areaOf(filled) : initialType);
+	let title = $state(filled?.title ?? filledAsset?.title ?? '');
 	let date = $state(original?.date ?? bought?.date ?? today());
-	const known = original?.amount ?? bought?.cost;
+	const known = filled?.amount ?? filledAsset?.cost;
 	let amount = $state(known == null ? '' : plain(known));
 	/** What was typed. Until then, the share of the category shows. */
-	let typedShare = $state<string | null>(original?.share != null ? String(original.share) : bought ? String(bought.share) : null);
-	let note = $state(original?.note ?? bought?.note ?? '');
-	let occasion = $state(original?.occasion ?? '');
-	let guests = $state(original?.guests ?? '');
+	let typedShare = $state<string | null>(filled?.share != null ? String(filled.share) : filledAsset ? String(filledAsset.share) : null);
+	let note = $state(filled?.note ?? filledAsset?.note ?? '');
+	let occasion = $state(filled?.occasion ?? '');
+	let guests = $state(filled?.guests ?? '');
 	/** Kept for each kind, so switching back and forth loses nothing. */
-	let chosen = $state<Partial<Record<Area, string>>>(original?.categoryId ? { [app.areaOf(original)]: original.categoryId } : {});
+	let chosen = $state<Partial<Record<Area, string>>>(filled?.categoryId ? { [app.areaOf(filled)]: filled.categoryId } : {});
 	// svelte-ignore state_referenced_locally
 	let repeat = $state<Interval | 'once'>(repeated ? 'monthly' : 'once');
-	let years = $state(String(bought?.years ?? 3));
-	let group = $state<AssetGroup>(bought?.group ?? 'office');
+	let years = $state(String(filledAsset?.years ?? 3));
+	let group = $state<AssetGroup>(filledAsset?.group ?? 'office');
 	let disposed = $state(bought?.disposed ?? '');
 
 	let submitted = $state(false);
@@ -263,6 +268,7 @@
 		<div class="option"><span class="strong">{m.part_of_recurring()}</span><button type="button" class="button" onclick={() => openPanel({ name: 'recurring', id: original.recurringId! })}>{m.edit()}</button></div>
 	{/if}
 	{#if link}<a class="button" href={link.url} target="_blank" rel="noopener"><Icon name="link" size={18} />{link.text}</a>{/if}
+	{#if original || bought}<button type="button" class="button" disabled={saving} onclick={() => openPanel({ name: 'copy', of: bought ? 'asset' : 'booking', id: (original ?? bought)!.id })}><Icon name="copy" size={18} />{m.duplicate()}</button>{/if}
 
 	<footer>
 		{#if original || bought}<button type="button" class="button danger" disabled={saving} onclick={remove}><Icon name="trash" />{m.delete()}</button>{/if}

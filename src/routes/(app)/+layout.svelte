@@ -25,6 +25,7 @@
 	const id = $derived(panel && 'id' in panel ? panel.id : undefined);
 	const booking = $derived(panel?.name === 'booking' && id ? app.bookings.find((b) => b.id === id) : undefined);
 	const asset = $derived(panel?.name === 'asset' ? app.assets.find((a) => a.id === id) : undefined);
+	const copied = $derived(panel?.name !== 'copy' ? undefined : panel.of === 'asset' ? { asset: app.assets.find((a) => a.id === id) } : { booking: app.bookings.find((b) => b.id === id) });
 	const recurring = $derived(panel?.name === 'recurring' ? app.recurring.find((r) => r.id === id) : undefined);
 	const category = $derived(panel?.name === 'category' && id ? app.byId.get(id) : undefined);
 	const connection = $derived(id ? app.active.find((c) => c.id === id) : undefined);
@@ -65,6 +66,8 @@
 	</Panel>
 {:else if asset}
 	<Panel title={m.edit_asset()} onclose={closePanel}>{#key asset.id}<BookingForm {asset} onclose={closePanel} />{/key}</Panel>
+{:else if copied?.booking || copied?.asset}
+	<Panel title={m.new_booking()} onclose={closePanel}>{#key id}<BookingForm {...copied} copy onclose={closePanel} />{/key}</Panel>
 {:else if recurring}
 	<Panel title={m.edit_recurring()} onclose={closePanel}>{#key recurring.id}<RecurringForm {recurring} onclose={closePanel} />{/key}</Panel>
 {:else if panel?.name === 'category' && (category || !id)}

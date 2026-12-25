@@ -82,6 +82,48 @@ test('deleting can be undone', async ({ context }) => {
 	await expect(row(page, 'Porto')).toBeVisible();
 });
 
+test('a booking can be duplicated', async ({ context }) => {
+	const page = await signIn(context);
+	await add(page);
+	await panel(page).getByLabel('Wofür war das?').fill('Restaurant');
+	await panel(page).getByLabel('Bezahlt am').fill(`${year}-01-01`);
+	await panel(page).getByLabel('Betrag').fill('85');
+	await panel(page).getByLabel('Kategorie').selectOption({ label: 'Bewirtung' });
+	await panel(page).getByLabel('Anlass').fill('Projektstart');
+	await save(page);
+	await row(page, 'Restaurant').click();
+	await panel(page).getByRole('button', { name: 'Duplizieren' }).click();
+	await expect(panel(page).getByRole('heading', { name: 'Neue Buchung' })).toBeVisible();
+	await expect(panel(page).getByLabel('Wofür war das?')).toBeFocused();
+	await expect(panel(page).getByLabel('Bezahlt am')).toHaveValue(today);
+	await expect(panel(page).getByLabel('Anlass')).toHaveValue('Projektstart');
+	// Nothing is there before it is saved
+	await page.goBack();
+	await closed(page);
+	const bookings = async () => (await (await page.request.get('/api/state')).json()).bookings as { title: string; date: string; amount: number; occasion: string }[];
+	expect(await bookings()).toHaveLength(1);
+	await row(page, 'Restaurant').click();
+	await panel(page).getByRole('button', { name: 'Duplizieren' }).click();
+	await panel(page).getByLabel('Wofür war das?').fill('Café');
+	await panel(page).getByLabel('Betrag').fill('20');
+	await save(page);
+	expect((await bookings()).map((b) => [b.title, b.date, b.amount, b.occasion])).toEqual([['Café', today, 2000, 'Projektstart'], ['Restaurant', `${year}-01-01`, 8500, 'Projektstart']]);
+});
+
+test('a purchase can be duplicated, without the day it was sold', async ({ context }) => {
+	const page = await signIn(context);
+	await page.request.put('/api/records/asset/camera', { headers: { origin: new URL(page.url()).origin }, data: { title: 'Kamera', date: `${year - 1}-07-15`, cost: 168_000, share: 70, years: 7, group: 'other', note: '', disposed: `${year}-01-01` } });
+	await page.goto('/depreciation');
+	await row(page, 'Kamera').click();
+	await panel(page).getByRole('button', { name: 'Duplizieren' }).click();
+	await expect(panel(page).getByLabel('Was hast du angeschafft?')).toHaveValue('Kamera');
+	await save(page);
+	const { assets } = await (await page.request.get('/api/state')).json();
+	expect(assets).toHaveLength(2);
+	expect(assets.find((a: { id: string }) => a.id !== 'camera')).toMatchObject({ title: 'Kamera', date: today, cost: 168_000, share: 70, years: 7, group: 'other', disposed: null });
+	expect(assets.find((a: { id: string }) => a.id === 'camera')).toMatchObject({ date: `${year - 1}-07-15`, disposed: `${year}-01-01` });
+});
+
 test('a purchase is spread over all its years', async ({ context }) => {
 	const page = await signIn(context);
 	await page.goto('/depreciation');
@@ -300,6 +342,11 @@ test('Paperless brings receipts, and asks for what is missing', async ({ context
 	}
 	await row(page, 'Restaurant, Jahresplanung').click();
 	await expect(panel(page).getByLabel('Betrag')).toHaveValue(/^85/);
+	// The document belongs to only one of them
+	await panel(page).getByRole('button', { name: 'Duplizieren' }).click();
+	await expect(panel(page).getByRole('heading', { name: 'Neue Buchung' })).toBeVisible();
+	await expect(panel(page).getByLabel('Betrag')).toHaveValue(/^85/);
+	await expect(panel(page).getByRole('link', { name: 'In Paperless öffnen' })).toBeHidden();
 	await page.goto('/bookings?show=open');
 	await row(page, 'Rechnung Webinar').click();
 	await expect(panel(page).getByRole('link', { name: 'In Paperless öffnen' })).toHaveAttribute('href', 'http://localhost:9201/documents/8/details');

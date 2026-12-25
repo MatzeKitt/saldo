@@ -10,6 +10,7 @@ declare global {
 			panel?:
 				| { name: 'booking'; id?: string; type?: string; repeat?: boolean }
 				| { name: 'asset'; id: string }
+				| { name: 'copy'; of: 'booking' | 'asset'; id: string }
 				| { name: 'recurring'; id: string }
 				| { name: 'category'; id?: string }
 				| { name: 'paperless'; id?: string }
