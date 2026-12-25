@@ -7,7 +7,7 @@ import { SEEDS } from '../../src/lib/domain/seeds.ts';
 import type { Asset, Booking, Category } from '../../src/lib/domain/types.ts';
 
 const asset = (a: Partial<Asset> = {}): Asset => ({ id: 'a', title: 'Kamera', date: '2025-06-20', cost: 168_000, share: 100, years: 7, group: 'other', note: '', disposed: null, source: '', externalId: null, ...a });
-const booking = (b: Partial<Booking> = {}): Booking => ({ id: crypto.randomUUID(), date: '2026-12-18', title: 'X', amount: 1000, categoryId: 'edv', area: null, note: '', occasion: '', guests: '', share: null, recurringId: null, source: '', externalId: null, review: false, createdAt: 0, ...b });
+const booking = (b: Partial<Booking> = {}): Booking => ({ id: crypto.randomUUID(), date: '2026-12-18', title: 'X', amount: 1000, categoryId: 'edv', area: null, note: '', occasion: '', guests: '', share: null, recurringId: null, source: '', externalId: null, orderId: null, review: false, createdAt: 0, ...b });
 const category = (id: string, area: Category['area'], target: string, share = 100): Category => ({ id, name: id, area, target, share, tag: '' });
 const categories = [category('sales', 'income', '111'), category('edv', 'expense', '228'), category('meals', 'expense', '175', 70), category('phone', 'expense', '280', 50), category('gift', 'private', 'Anlage Sonderausgaben')];
 const sum = (v: Iterable<number>) => [...v].reduce((a, b) => a + b, 0);

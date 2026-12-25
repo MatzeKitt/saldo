@@ -52,6 +52,8 @@ export const booking = sqliteTable(
 		recurringId: text(),
 		source: text().notNull(),
 		externalId: text(),
+		/** Only for refunds: the ID of the order, because a shop has no page for the refund itself. */
+		orderId: integer(),
 		/** Percent that counts, if it differs from the category. */
 		share: integer(),
 		/** Arrived by itself and waits for a look. Doesn't count until then. */

@@ -165,6 +165,8 @@ function bookOrder(db: Db, c: ConnectionRow, order: v.InferOutput<typeof orderSc
 			const date = localDate(db, c.userId, past?.refundedAt.get(refund.id) ?? utc(order.date_modified_gmt) ?? new Date(now));
 			// The order may have been moved to another category, and the refund has to lower the same line
 			added += insert(`refund:${refund.id}`, date, amount === null ? null : -Math.abs(amount), refund.total, original?.categoryId ?? undefined);
+			// Also for refunds from before this was kept, once the order is reported or imported again
+			db.update(booking).set({ orderId: order.id }).where(and(eq(booking.userId, c.userId), eq(booking.source, c.id), eq(booking.externalId, `refund:${refund.id}`), isNull(booking.orderId))).run();
 		}
 		return added;
 	});

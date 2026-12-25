@@ -35,6 +35,8 @@ export interface Booking {
 	/** Empty if entered by hand, 'import', or the ID of a connection. */
 	source: string;
 	externalId: string | null;
+	/** The order a refund belongs to, by its ID in the shop. */
+	orderId: number | null;
 	/** Arrived by itself and waits for a look. */
 	review: boolean;
 	createdAt: number;

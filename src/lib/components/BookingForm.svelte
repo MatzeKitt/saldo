@@ -85,11 +85,15 @@
 		return { past, next: past ? nextOccurrence(date, repeat, today()) : date };
 	});
 
-	/** Where the document can be read in full. */
+	/** The document or the order this came from. */
 	const link = $derived.by(() => {
 		const from = app.connections.find((c) => c.id === original?.source);
-		const number = /^document:(\d+)$/.exec(original?.externalId ?? '')?.[1];
-		return from?.type === 'paperless' && number ? `${from.url}/documents/${number}/details` : '';
+		const [kind, number] = original?.externalId?.split(':') ?? [];
+		if (from?.type === 'paperless' && kind === 'document') return { url: `${from.url}/documents/${number}/details`, text: m.open_in_paperless() };
+		const order = kind === 'order' ? number : original?.orderId;
+		// Shops that keep orders the old way redirect from here to the right page
+		if (from?.type === 'woocommerce' && order) return { url: `${from.url}/wp-admin/admin.php?page=wc-orders&action=edit&id=${order}`, text: m.open_in_woocommerce() };
+		return null;
 	});
 
 	async function save(event: SubmitEvent) {
@@ -258,7 +262,7 @@
 	{#if original?.recurringId && app.recurring.some((r) => r.id === original.recurringId)}
 		<div class="option"><span class="strong">{m.part_of_recurring()}</span><button type="button" class="button" onclick={() => openPanel({ name: 'recurring', id: original.recurringId! })}>{m.edit()}</button></div>
 	{/if}
-	{#if link}<a class="button" href={link} target="_blank" rel="noopener"><Icon name="link" size={18} />{m.open_in_paperless()}</a>{/if}
+	{#if link}<a class="button" href={link.url} target="_blank" rel="noopener"><Icon name="link" size={18} />{link.text}</a>{/if}
 
 	<footer>
 		{#if original || bought}<button type="button" class="button danger" disabled={saving} onclick={remove}><Icon name="trash" />{m.delete()}</button>{/if}

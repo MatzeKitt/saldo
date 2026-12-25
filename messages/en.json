@@ -192,6 +192,7 @@
 	],
 	"part_of_recurring": "Part of a recurring payment",
 	"open_in_paperless": "Open in Paperless",
+	"open_in_woocommerce": "Open in WooCommerce",
 	"error_date": "Choose a date.",
 	"error_title": "Enter a short name.",
 	"error_amount": "Enter an amount, such as {example}.",

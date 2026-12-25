@@ -5,7 +5,7 @@ import { report } from '../../src/lib/domain/report.ts';
 import type { PaperlessConfig, ShopConfig, State } from '../../src/lib/domain/types.ts';
 import { documentId, importOrders, paperlessFields, receiveDocument, receiveOrder, removeConnection, saveConnection } from '../../src/lib/server/connections.ts';
 import { openDatabase, type Db } from '../../src/lib/server/db/open.ts';
-import { user } from '../../src/lib/server/db/schema.ts';
+import { booking, user } from '../../src/lib/server/db/schema.ts';
 import { importRows, readState, remove, save, seedCategories } from '../../src/lib/server/records.ts';
 import { runSchedule } from '../../src/lib/server/scheduler.ts';
 
@@ -207,6 +207,17 @@ describe('WooCommerce', () => {
 		send(id, { ...refunded, date_modified_gmt: '2027-02-01T10:00:00' });
 		expect(state().bookings.map((b) => [b.title, b.date, b.amount])).toEqual([['Erstattung 17', '2027-01-08', -4900], ['Bestellung 17', '2027-01-01', 4900]]);
 		expect(report(state(), 2027).income).toBe(0);
+	});
+	test('a refund knows its order, also one from before that was kept', () => {
+		const id = shop();
+		send(id, order());
+		const refunded = order({ status: 'refunded', refunds: [{ id: 20, total: '-49.00' }] });
+		send(id, refunded);
+		const orderIds = () => state().bookings.map((b) => [b.externalId, b.orderId]);
+		expect(orderIds()).toEqual([['refund:20', 17], ['order:17', null]]);
+		db.update(booking).set({ orderId: null }).run();
+		send(id, refunded);
+		expect(orderIds()).toEqual([['refund:20', 17], ['order:17', null]]);
 	});
 	test('a refund goes to the category the order was moved to', () => {
 		const id = shop();

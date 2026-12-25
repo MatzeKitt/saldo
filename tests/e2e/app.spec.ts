@@ -255,6 +255,18 @@ test('past orders are imported once', async ({ context }) => {
 	const state = await (await page.request.get('/api/state')).json();
 	expect(state.bookings.reduce((sum: number, b: { amount: number }) => sum + b.amount, 0)).toBe(59_600);
 	expect(JSON.stringify(state)).not.toContain('cs_test');
+	await panel(page).getByRole('button', { name: 'Schließen' }).last().click();
+	await closed(page);
+	// The refund has no page of its own, so both lead to the order
+	await page.goto('/bookings');
+	for (const title of ['Erstattung 1', 'Bestellung 1']) {
+		await page.getByRole('searchbox').fill(title);
+		await page.getByRole('button', { name: new RegExp(`${title}(?!\\d)`) }).filter({ visible: true }).last().click();
+		await expect(panel(page).getByLabel('Woher kam das Geld?')).toHaveValue(title);
+		await expect(panel(page).getByRole('link', { name: 'In WooCommerce öffnen' })).toHaveAttribute('href', 'http://localhost:9202/wp-admin/admin.php?page=wc-orders&action=edit&id=1');
+		await panel(page).getByRole('button', { name: 'Schließen' }).click();
+		await closed(page);
+	}
 });
 
 test('Paperless brings receipts, and asks for what is missing', async ({ context, playwright }) => {

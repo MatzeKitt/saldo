@@ -23,7 +23,7 @@
 - Business meals count with 70 percent, the rest is listed as not deductible.
 - Purchases are depreciated over as many years as you say, by month and for all years ahead.
 - Recurring payments book themselves.
-- Receipts arrive from Paperless-ngx, orders from WooCommerce. Connect as many of both as you need.
+- Receipts arrive from Paperless-ngx, orders from WooCommerce. Connect as many of both as you need. Every booking links back to its document or order.
 - Existing tables can be imported from Numbers, Excel, or CSV files.
 
 Saldo is made for people who use the small business rule (Kleinunternehmer, § 19 UStG). It doesn't handle VAT and doesn't write invoices. It adds up figures and is no tax advice.

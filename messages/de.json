@@ -192,6 +192,7 @@
 	],
 	"part_of_recurring": "Gehört zu einer wiederkehrenden Zahlung",
 	"open_in_paperless": "In Paperless öffnen",
+	"open_in_woocommerce": "In WooCommerce öffnen",
 	"error_date": "Wähle ein Datum.",
 	"error_title": "Gib eine kurze Bezeichnung ein.",
 	"error_amount": "Gib einen Betrag ein, beispielsweise {example}.",
