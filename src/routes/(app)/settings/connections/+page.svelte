@@ -39,7 +39,7 @@
 								{const s = $derived(status(c))}
 								<tr>
 									<th scope="row"><span class="cell"><span class="type" style:color={l.color}><Icon name={l.icon} /></span><span class="stack"><button type="button" class="strong opens" onclick={() => openPanel({ name: l.type, id: c.id })}>{c.name}</button><span class="caption muted">{host(c.url)}</span></span></span></th>
-									<td>{c.type === 'woocommerce' ? app.byId.get(c.config.categoryId)?.name : c.config.categoryBy === 'tag' ? m.by_tag() : m.by_type()}</td>
+									<td>{c.type === 'woocommerce' ? app.byId.get(c.config.categoryId)?.name : { tag: m.by_tag, type: m.by_type, field: () => m.by_field({ name: c.config.categoryField ?? '' }) }[c.config.categoryBy]()}</td>
 									<td class="muted nowrap">{c.lastAt ? timeOf(c.lastAt) : m.never()}</td>
 									<td>{#if c.problem}<span class="caption late">{s.text}</span>{:else}<span class={['tag', s.good ? 'ok' : 'warn']}>{s.text}</span>{/if}</td>
 									<td class="num end strong nowrap">{c.type === 'woocommerce' ? money(app.report.incomeBySource.get(c.id) ?? 0) : app.bookings.filter((b) => b.source === c.id && b.date.startsWith(`${app.year}-`)).length}</td>

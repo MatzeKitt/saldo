@@ -20,10 +20,13 @@
 	let token = $state('');
 	let amountField = $state(original?.config.amountField ?? '');
 	let dateField = $state(original?.config.dateField ?? '');
-	let categoryBy = $state(original?.config.categoryBy ?? 'tag');
+	/** A field is one more choice next to tag and type, so its name comes after a prefix. */
+	const FIELD = 'field:';
+	let categoryBy = $state<string>(original?.config.categoryBy === 'field' ? FIELD + original.config.categoryField : (original?.config.categoryBy ?? 'tag'));
+	const categoryField = $derived(categoryBy.startsWith(FIELD) ? categoryBy.slice(FIELD.length) : '');
 	let direct = $state(original?.config.direct ?? true);
 
-	let fields = $state<{ amount: string[]; date: string[] } | null>(null);
+	let fields = $state<{ amount: string[]; date: string[]; category: string[] } | null>(null);
 	let checking = $state(false);
 	let problem = $state('');
 	let submitted = $state(false);
@@ -65,7 +68,7 @@
 		if (Object.values(errors).some(Boolean)) return focusInvalid(event.currentTarget as HTMLFormElement);
 		if (saving) return;
 		saving = true;
-		const ok = await app.change(() => app.request(`/api/connections/${id}`, { method: 'PUT', body: JSON.stringify({ type: 'paperless', name: name.trim(), url: url.trim(), token: token.trim(), secret, config: { amountField, dateField, categoryBy, direct } }) }));
+		const ok = await app.change(() => app.request(`/api/connections/${id}`, { method: 'PUT', body: JSON.stringify({ type: 'paperless', name: name.trim(), url: url.trim(), token: token.trim(), secret, config: { amountField, dateField, categoryBy: categoryField ? 'field' : categoryBy, categoryField, direct } }) }));
 		saving = false;
 		if (!ok) return;
 		onclose();
@@ -98,15 +101,14 @@
 	</div>
 	<button type="button" class="button" aria-disabled={checking} onclick={check}>{#if fields}<Icon name="check" size={18} />{/if}{checking ? m.checking() : m.check_connection()}</button>
 	<p class={problem ? 'problem' : 'caption muted'} role="status" hidden={!problem && !fields}>{problem || (fields ? m.check_ok() : '')}</p>
-	<div class="pair">
-		<div>
-			<label class="label" for="amount-field">{m.amount_field()}</label>
-			<select id="amount-field" class="field" bind:value={amountField}><option value="">{m.no_field()}</option>{#each choices(fields?.amount, amountField) as f (f)}<option value={f}>{f}</option>{/each}</select>
-		</div>
-		<div>
-			<label class="label" for="category-by">{m.category_by()}</label>
-			<select id="category-by" class="field" bind:value={categoryBy}><option value="tag">{m.tag()}</option><option value="type">{m.document_type()}</option></select>
-		</div>
+	<div>
+		<label class="label" for="amount-field">{m.amount_field()}</label>
+		<select id="amount-field" class="field" bind:value={amountField}><option value="">{m.no_field()}</option>{#each choices(fields?.amount, amountField) as f (f)}<option value={f}>{f}</option>{/each}</select>
+	</div>
+	<div>
+		<label class="label" for="category-by">{m.category_by()}</label>
+		<select id="category-by" class="field" bind:value={categoryBy} aria-describedby="category-hint"><option value="tag">{m.tag()}</option><option value="type">{m.document_type()}</option>{#each choices(fields?.category, categoryField) as f (f)}<option value={FIELD + f}>{m.field_x({ name: f })}</option>{/each}</select>
+		<p id="category-hint" class="caption muted hint" hidden={!categoryField}>{m.category_field_hint()}</p>
 	</div>
 	<div>
 		<label class="label" for="date-field">{m.payment_date_from()}</label>

@@ -11,7 +11,7 @@ export interface Category {
 	target: string;
 	/** How much of each booking counts, in percent. */
 	share: number;
-	/** Documents with this tag or type in Paperless get this category. */
+	/** Documents with this tag, type, or value of a custom field in Paperless get this category. */
 	tag: string;
 }
 
@@ -78,7 +78,9 @@ export interface PaperlessConfig {
 	amountField: string;
 	/** Empty: the date of the document. */
 	dateField: string;
-	categoryBy: 'tag' | 'type';
+	categoryBy: 'tag' | 'type' | 'field';
+	/** Only for 'field'. Missing in connections from before it could be chosen. */
+	categoryField?: string;
 	/** Off: every document waits for a look first. */
 	direct: boolean;
 }

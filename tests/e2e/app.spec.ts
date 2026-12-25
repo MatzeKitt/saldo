@@ -293,6 +293,30 @@ test('Paperless brings receipts, and asks for what is missing', async ({ context
 	expect(JSON.stringify(state)).not.toContain('paperless-token');
 });
 
+test('Paperless can tell the category in a custom field', async ({ context, playwright }) => {
+	const page = await signIn(context);
+	await page.goto('/settings/connections');
+	await page.getByRole('button', { name: 'Paperless hinzufügen' }).click();
+	await panel(page).getByLabel('Adresse', { exact: true }).fill('http://localhost:9201');
+	await panel(page).getByLabel('API-Token').fill('paperless-token');
+	await panel(page).getByRole('button', { name: 'Verbindung prüfen' }).click();
+	await expect(panel(page).getByText('Klappt.')).toBeVisible();
+	await panel(page).getByLabel('Kategorie nach').selectOption({ label: 'Zusatzfeld „Kategorie“' });
+	await expect(panel(page).getByText('Im Feld steht der Name der Kategorie')).toBeVisible();
+	const url = await panel(page).getByLabel('Webhook-URL', { exact: true }).inputValue();
+	const token = await panel(page).getByLabel('Webhook-Kopfzeile „X-Saldo-Token“', { exact: true }).inputValue();
+	await save(page, 'Paperless speichern');
+	const outside = await playwright.request.newContext();
+	expect((await outside.post(url, { form: { doc_id: '9' }, headers: { 'x-saldo-token': token } })).status()).toBe(200);
+	await outside.dispose();
+	await page.reload();
+	await page.getByRole('button', { name: 'Paperless', exact: true }).or(page.getByRole('button', { name: /^Paperless localhost/ })).filter({ visible: true }).first().click();
+	await expect(panel(page).getByLabel('Kategorie nach')).toHaveValue('field:Kategorie');
+	const state = await (await page.request.get('/api/state')).json();
+	const byId = new Map(state.categories.map((c: { id: string; name: string }) => [c.id, c.name]));
+	expect(state.bookings.map((b: { title: string; categoryId: string }) => [b.title, byId.get(b.categoryId)])).toEqual([['Serverrechnung', 'Hosting und Software']]);
+});
+
 test('several tables are imported, and nothing twice', async ({ context }) => {
 	const page = await signIn(context);
 	const files = [

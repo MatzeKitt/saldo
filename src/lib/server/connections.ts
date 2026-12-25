@@ -22,7 +22,10 @@ const schema = v.variant('type', [
 		type: v.literal('paperless'),
 		/** Left empty, the one that is stored stays. */
 		token: v.pipe(v.string(), v.trim(), v.maxLength(200)),
-		config: v.object({ amountField: v.pipe(v.string(), v.maxLength(200)), dateField: v.pipe(v.string(), v.maxLength(200)), categoryBy: v.picklist(['tag', 'type']), direct: v.boolean() })
+		config: v.pipe(
+			v.object({ amountField: v.pipe(v.string(), v.maxLength(200)), dateField: v.pipe(v.string(), v.maxLength(200)), categoryBy: v.picklist(['tag', 'type', 'field']), categoryField: v.optional(v.pipe(v.string(), v.maxLength(200)), ''), direct: v.boolean() }),
+			v.check((c) => c.categoryBy !== 'field' || c.categoryField !== '')
+		)
 	}),
 	v.object({ ...base, type: v.literal('woocommerce'), config: v.object({ categoryId: v.string(), countFrom: v.picklist(['processing', 'completed']), refunds: v.boolean() }) })
 ]);
@@ -216,7 +219,9 @@ export async function importOrders(db: Db, userId: string, id: string, input: un
 
 const read = async <const S extends v.GenericSchema>(address: string, token: string, path: string, shape: S) => (await get(`${address}/api/${path}`, `Token ${token}`, shape)).data;
 
-const fieldsSchema = v.object({ results: v.array(v.object({ id: v.number(), name: v.string(), data_type: v.string() })) });
+const fieldsSchema = v.object({ results: v.array(v.object({ id: v.number(), name: v.string(), data_type: v.string(), extra_data: v.optional(v.unknown()) })) });
+const optionsSchema = v.object({ select_options: v.array(v.unknown()) });
+const optionSchema = v.object({ id: v.string(), label: v.string() });
 const named = v.object({ name: v.string() });
 const documentSchema = v.object({
 	id: v.number(),
@@ -239,7 +244,8 @@ export async function paperlessFields(db: Db, userId: string, input: unknown) {
 		const { results } = await allFields(data.url, token);
 		return {
 			amount: results.filter((f) => ['monetary', 'float', 'integer', 'string'].includes(f.data_type)).map((f) => f.name),
-			date: results.filter((f) => f.data_type === 'date').map((f) => f.name)
+			date: results.filter((f) => f.data_type === 'date').map((f) => f.name),
+			category: results.filter((f) => ['select', 'string'].includes(f.data_type)).map((f) => f.name)
 		};
 	} catch (error) {
 		if (error instanceof RemoteError) throw new Refused(502, error.problem);
@@ -287,17 +293,32 @@ export async function receiveDocument(db: Db, id: string, body: string, token: s
 async function readDocument(db: Db, c: ConnectionRow, documentNumber: number, now: number) {
 	const config = c.config as PaperlessConfig;
 	const doc = await read(c.url, c.token, `documents/${documentNumber}/`, documentSchema);
-	const fields = config.amountField || config.dateField ? (await allFields(c.url, c.token)).results : [];
+	const categoryField = config.categoryBy === 'field' ? (config.categoryField ?? '') : '';
+	const fields = config.amountField || config.dateField || categoryField ? (await allFields(c.url, c.token)).results : [];
 	const value = (name: string) => {
 		const field = name && fields.find((f) => f.name === name);
 		return field ? doc.custom_fields.find((x) => x.field === field.id)?.value : undefined;
 	};
+	/** What somebody sees in the field. For a choice, the document only holds the ID of the option. */
+	const label = (name: string) => {
+		const raw = value(name);
+		if (typeof raw !== 'string') return [];
+		const field = fields.find((f) => f.name === name)!;
+		if (field.data_type !== 'select') return [raw];
+		const extra = v.safeParse(optionsSchema, field.extra_data);
+		const options = extra.success ? extra.output.select_options.filter((o) => v.is(optionSchema, o)) : [];
+		return options.filter((o) => o.id === raw).map((o) => o.label);
+	};
 	const names =
-		config.categoryBy === 'type'
+		config.categoryBy === 'field' ? label(categoryField)
+		: config.categoryBy === 'type'
 			? doc.document_type === null ? [] : [(await read(c.url, c.token, `document_types/${doc.document_type}/`, named)).name]
 			: await Promise.all(doc.tags.map(async (t) => (await read(c.url, c.token, `tags/${t}/`, named)).name));
 	const lower = new Set(names.map((n) => n.trim().toLocaleLowerCase('de')));
-	const match = db.select().from(category).where(eq(category.userId, c.userId)).all().find((x) => x.tag && lower.has(x.tag.toLocaleLowerCase('de')));
+	const categories = db.select().from(category).where(eq(category.userId, c.userId)).all();
+	const has = (name: string) => !!name && lower.has(name.trim().toLocaleLowerCase('de'));
+	// Tags also stand for other things, while a field for the category may simply hold its name
+	const match = categories.find((x) => has(x.tag)) ?? (categoryField ? categories.find((x) => has(x.name)) : undefined);
 
 	const raw = value(config.amountField);
 	const amount = typeof raw === 'number' ? Math.round(raw * 100) : typeof raw === 'string' ? euros(raw) : null;

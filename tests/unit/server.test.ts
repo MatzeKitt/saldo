@@ -358,7 +358,7 @@ describe('Paperless-ngx', () => {
 			const path = req.url!.replace(/^\/api\//, '').replace(/\/(\?.*)?$/, '');
 			const json = (body: unknown, status = 200) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
 			if (req.headers.authorization !== `Token ${token}`) return json({}, 401);
-			if (path === 'custom_fields') return json({ results: [{ id: 1, name: 'Betrag', data_type: 'monetary' }, { id: 2, name: 'Bezahlt am', data_type: 'date' }, { id: 3, name: 'Link', data_type: 'url' }] });
+			if (path === 'custom_fields') return json({ results: [{ id: 1, name: 'Betrag', data_type: 'monetary' }, { id: 2, name: 'Bezahlt am', data_type: 'date' }, { id: 3, name: 'Link', data_type: 'url' }, { id: 4, name: 'Kategorie', data_type: 'select', extra_data: { select_options: [null, { id: 'o1', label: 'Hosting und Software' }, { id: 'o2', label: ' BEWIRTUNG' }, { id: 'o3', label: 'Unbekannt' }] } }, { id: 5, name: 'Konto', data_type: 'string', extra_data: null }] });
 			if (named[path]) return json({ id: 1, name: named[path] });
 			const doc = documents[path];
 			return doc ? json(doc) : json({}, 404);
@@ -385,6 +385,33 @@ describe('Paperless-ngx', () => {
 		connect({ categoryBy: 'type', dateField: 'Bezahlt am' });
 		await report7();
 		expect(state().bookings[0]).toMatchObject({ date: '2026-12-20', categoryId: categoryId('Hosting und Software') });
+	});
+	test.each([
+		['Kategorie', 'o1', 'Hosting und Software'],
+		['Kategorie', 'o2', 'Bewirtung'],
+		['Kategorie', 'o3', null],
+		['Kategorie', 'gone', null],
+		['Kategorie', null, null],
+		['Konto', 'software', 'Hosting und Software'],
+		['Konto', 'hosting und software', 'Hosting und Software'],
+		['Konto', '', null],
+		['Renamed since', 'o1', null]
+	])('by the custom field %s with %s', async (categoryField, value, expected) => {
+		connect({ categoryBy: 'field', categoryField });
+		// The tag would lead to another category, but it isn't asked
+		documents['documents/7'] = { ...documents['documents/7'], custom_fields: [{ field: 1, value: 'EUR85.00' }, { field: categoryField === 'Konto' ? 5 : 4, value }] };
+		expect(await report7()).toBe(200);
+		expect(state().bookings[0]).toMatchObject({ amount: 8500, categoryId: expected && categoryId(expected) });
+	});
+	test('a tag that is only the name of a category means something else', async () => {
+		connect();
+		save(db, 'u', 'category', 'inbox', { name: 'Eingang', area: 'expense', target: '183', share: 100, tag: '' });
+		documents['documents/7'] = { ...documents['documents/7'], tags: [2] };
+		await report7();
+		expect(state().bookings[0].categoryId).toBeNull();
+	});
+	test('a field has to be named to go by it', () => {
+		expect(() => connect({ categoryBy: 'field' })).toThrow(refused('invalid'));
 	});
 	test('what is missing is filled in later, but never over what a person entered', async () => {
 		connect();
@@ -434,7 +461,7 @@ describe('Paperless-ngx', () => {
 		await expect(paperlessFields(db, 'other', { url: address, token: '', id })).rejects.toEqual(refused('token'));
 	});
 	test('offers the fields that fit', async () => {
-		expect(await paperlessFields(db, 'u', { url: address, token: 'token' })).toEqual({ amount: ['Betrag'], date: ['Bezahlt am'] });
+		expect(await paperlessFields(db, 'u', { url: address, token: 'token' })).toEqual({ amount: ['Betrag', 'Konto'], date: ['Bezahlt am'], category: ['Kategorie', 'Konto'] });
 		await expect(paperlessFields(db, 'u', { url: address, token: 'nope' })).rejects.toEqual(refused('denied'));
 		await expect(paperlessFields(db, 'u', { url: 'http://127.0.0.1:1', token: 'x' })).rejects.toEqual(refused('unreachable'));
 	});

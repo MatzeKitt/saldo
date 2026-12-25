@@ -64,12 +64,13 @@ createServer(async (req, res) => {
 const names = { 'tags/1': 'bewirtung', 'tags/2': 'Eingang' };
 const documents = {
 	7: { title: 'Restaurant, Jahresplanung', created: '2026-12-18', tags: [1, 2], custom_fields: [{ field: 1, value: 'EUR85.00' }] },
-	8: { title: 'Rechnung Webinar', created: '2026-12-22', tags: [2], custom_fields: [] }
+	8: { title: 'Rechnung Webinar', created: '2026-12-22', tags: [2], custom_fields: [] },
+	9: { title: 'Serverrechnung', created: '2026-12-23', tags: [1], custom_fields: [{ field: 1, value: 'EUR12.00' }, { field: 3, value: 'a1' }] }
 };
 createServer((req, res) => {
 	if (req.headers.authorization !== 'Token paperless-token') return json(res, { detail: 'Invalid token.' }, 401);
 	const path = new URL(req.url, `http://localhost:${PORT + 1}`).pathname.replace(/^\/api\/|\/$/g, '');
-	if (path === 'custom_fields') return json(res, { results: [{ id: 1, name: 'Betrag', data_type: 'monetary' }, { id: 2, name: 'Bezahlt am', data_type: 'date' }] });
+	if (path === 'custom_fields') return json(res, { results: [{ id: 1, name: 'Betrag', data_type: 'monetary' }, { id: 2, name: 'Bezahlt am', data_type: 'date' }, { id: 3, name: 'Kategorie', data_type: 'select', extra_data: { select_options: [{ id: 'a1', label: 'Hosting und Software' }] } }] });
 	if (names[path]) return json(res, { name: names[path] });
 	const id = /^documents\/(\d+)$/.exec(path)?.[1];
 	return documents[id] ? json(res, { id: Number(id), document_type: null, ...documents[id] }) : json(res, {}, 404);
