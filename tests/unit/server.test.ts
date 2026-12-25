@@ -445,6 +445,29 @@ describe('Paperless-ngx', () => {
 		save(db, 'u', 'booking', state().bookings[0].id, data());
 		expect(report(state(), 2026).expense).toBe(5950);
 	});
+	test('a deleted receipt starts over when the document changes', async () => {
+		connect();
+		await report7();
+		save(db, 'u', 'booking', state().bookings[0].id, data({ title: 'Renamed', amount: 1, note: 'Old', share: 50 }));
+		remove(db, 'u', 'booking', state().bookings[0].id);
+		documents['documents/7'] = { ...documents['documents/7'], custom_fields: [{ field: 1, value: 'EUR90.00' }] };
+		await report7();
+		await report7();
+		expect(state().bookings).toEqual([expect.objectContaining({ title: 'Restaurant', amount: 9000, note: '', share: null, categoryId: categoryId('Bewirtung'), externalId: 'document:7' })]);
+	});
+	test.each([['with its document', true], ['from before the document was kept', false]])('a purchase does not come back as a receipt, %s', async (_, linked) => {
+		connect();
+		await report7();
+		const { id: bookingId, title, date } = state().bookings[0];
+		save(db, 'u', 'asset', 'a1', { date, title, cost: 8500, share: 100, years: 3, group: 'office', note: '', disposed: null, ...(linked && { bookingId }) });
+		remove(db, 'u', 'booking', bookingId);
+		await report7();
+		expect(state().bookings).toHaveLength(0);
+		// Without the purchase, there is nothing it could double
+		remove(db, 'u', 'asset', 'a1');
+		await report7();
+		expect(state().bookings).toHaveLength(1);
+	});
 	test('a receipt that becomes a purchase keeps its document', async () => {
 		connect();
 		await report7();

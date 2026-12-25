@@ -59,7 +59,7 @@ export const booking = sqliteTable(
 		/** Arrived by itself and waits for a look. Doesn't count until then. */
 		review: integer({ mode: 'boolean' }).notNull().default(false),
 		createdAt: integer().notNull(),
-		/** Deleted ones stay, so a shop or an import that reports them again doesn't bring them back. */
+		/** Deleted ones stay, so a shop or an import that reports them again doesn't bring them back. Only a changed document does. */
 		deletedAt: integer()
 	},
 	(t) => [

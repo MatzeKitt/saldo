@@ -1,10 +1,10 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, or } from 'drizzle-orm';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import * as v from 'valibot';
 import { parseMoney } from '../domain/numbers.ts';
 import type { ConnectionProblem, PaperlessConfig, ShopConfig } from '../domain/types.ts';
 import type { Db } from './db/open.ts';
-import { booking, category, connection, user } from './db/schema.ts';
+import { asset, booking, category, connection, user } from './db/schema.ts';
 import { isDate, parse, Refused } from './records.ts';
 import { addDays, wallClock } from '../domain/dates.ts';
 
@@ -292,6 +292,12 @@ export async function receiveDocument(db: Db, id: string, body: string, token: s
 	}
 }
 
+/** Whether a receipt was turned into a purchase. Those from before the document was kept are known by day and title. */
+const isPurchase = (db: Db, receipt: typeof booking.$inferSelect) =>
+	!!db.select({ id: asset.id }).from(asset)
+		.where(and(eq(asset.userId, receipt.userId), isNull(asset.deletedAt), or(and(eq(asset.source, receipt.source), eq(asset.externalId, receipt.externalId!)), and(eq(asset.source, ''), eq(asset.date, receipt.date), eq(asset.title, receipt.title)))))
+		.get();
+
 async function readDocument(db: Db, c: ConnectionRow, documentNumber: number, now: number) {
 	const config = c.config as PaperlessConfig;
 	const doc = await read(c.url, c.token, `documents/${documentNumber}/`, documentSchema);
@@ -332,15 +338,18 @@ async function readDocument(db: Db, c: ConnectionRow, documentNumber: number, no
 	const categoryId = match?.id ?? null;
 
 	const before = db.select().from(booking).where(and(eq(booking.userId, c.userId), eq(booking.source, c.id), eq(booking.externalId, externalId))).get();
+	const fresh = { date, title: doc.title.slice(0, 200) || externalId, amount, categoryId, area: null, share: null, review: !config.direct, note: '', occasion: '', guests: '', createdAt: now, deletedAt: null };
 	if (!before) {
-		db.insert(booking)
-			.values({ userId: c.userId, id: `${c.id}:${externalId}`, date, title: doc.title.slice(0, 200) || externalId, amount, categoryId, review: !config.direct, note: '', occasion: '', guests: '', source: c.id, externalId, createdAt: now })
-			.onConflictDoNothing()
-			.run();
+		db.insert(booking).values({ userId: c.userId, id: `${c.id}:${externalId}`, source: c.id, externalId, ...fresh }).onConflictDoNothing().run();
+		return;
+	}
+	if (before.deletedAt) {
+		// Somebody changed the document after it was deleted here, so it starts over. As a purchase, it would count twice
+		if (!isPurchase(db, before)) db.update(booking).set(fresh).where(and(eq(booking.userId, c.userId), eq(booking.id, before.id))).run();
 		return;
 	}
 	// Later changes only fill gaps. What a person entered in Saldo always stays
-	if (before.deletedAt || (before.amount !== null && before.categoryId !== null)) return;
+	if (before.amount !== null && before.categoryId !== null) return;
 	db.update(booking)
 		.set({ amount: before.amount ?? amount, categoryId: before.categoryId ?? categoryId })
 		.where(and(eq(booking.userId, c.userId), eq(booking.id, before.id)))

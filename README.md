@@ -54,7 +54,7 @@ Settings, then Connections, then Add Paperless. Enter the address and an API tok
 - **Triggers:** document added and document updated. Limit both to receipts, for example with a tag.
 - **Action:** webhook, with the URL from Saldo, the parameter `doc_id` with the value `{{ doc_id }}`, and the header `X-Saldo-Token` with the value from Saldo.
 
-A document gets the category whose tag or document type matches. A custom field works too, either a select or a text field: choose it under "Category by." It holds the name of the category, or what you entered for Paperless in the category. If the amount or the category is missing, it waits under "To review" and is completed when you fill it in on either side. The Saldo server must be able to reach Paperless.
+A document gets the category whose tag or document type matches. A custom field works too, either a select or a text field: choose it under "Category by." It holds the name of the category, or what you entered for Paperless in the category. If the amount or the category is missing, it waits under "To review" and is completed when you fill it in on either side. A receipt you deleted in Saldo comes back when its document changes, unless you turned it into a purchase. To keep it out, take away the tag that triggers the workflow. The Saldo server must be able to reach Paperless.
 
 ### Connect WooCommerce
 
