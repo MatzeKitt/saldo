@@ -31,7 +31,7 @@
 	// svelte-ignore state_referenced_locally
 	let type = $state<Type>(filledAsset ? 'asset' : filled ? app.areaOf(filled) : initialType);
 	let title = $state(filled?.title ?? filledAsset?.title ?? '');
-	let date = $state(original?.date ?? bought?.date ?? today());
+	let date = $state(filled?.date ?? filledAsset?.date ?? today());
 	const known = filled?.amount ?? filledAsset?.cost;
 	let amount = $state(known == null ? '' : plain(known));
 	/** What was typed. Until then, the share of the category shows. */
