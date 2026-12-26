@@ -98,7 +98,7 @@ npm run dev
 
 ### Release
 
-Set the version in `package.json`, then push a tag with the same number. That builds the image, checks that it starts, and publishes it:
+Set the version in `package.json`, then push a tag with the same number. That runs all tests, builds the image, checks that it starts, and publishes it:
 
 ```sh
 git tag v0.4.0 && git push origin v0.4.0
