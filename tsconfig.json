@@ -3,5 +3,7 @@
 	"compilerOptions": {
 		"strict": true
 	},
+	// Without it, TypeScript 7 skips the Svelte files
+	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
 	"include": ["src", "tests/**/*.ts", "vite.config.ts", "drizzle.config.ts", "playwright.config.ts"]
 }
